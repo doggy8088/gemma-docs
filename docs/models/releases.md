@@ -8,6 +8,10 @@ source_url: "https://ai.google.dev/gemma/docs/releases.md.txt"
 
 本頁記錄 Gemma 模型家族的發布紀錄。
 
+## 2026 年 12 月 1 日
+
+- 發布 E4B 參數規模的 [CellGemma](cellgemma/model-card.md)。
+
 ## 2026 年 10 月 6 日
 
 - 發布 [EmbeddingGemma 2](embeddinggemma/model-card-v2.md)。

@@ -47,6 +47,9 @@ Follow the Markdown links below to read canonical page content without cloning t
 - [EmbeddingGemma — 使用 Sentence Transformers 的多模態嵌入](https://gemma.ai/models/embeddinggemma/multimodal.md): 使用 EmbeddingGemma 2 與 Sentence Transformers 產生統一的圖像、音訊、影片與交錯式多模態嵌入。
 - [使用 Sentence Transformers 微調 EmbeddingGemma](https://gemma.ai/models/embeddinggemma/fine-tuning.md): 使用 Sentence Transformers 的對比式三元組微調（triplet fine-tuning），讓 EmbeddingGemma 2 適應特定領域術語。
 - [使用 Sentence Transformers 微調多模態 EmbeddingGemma 2](https://gemma.ai/models/embeddinggemma/fine-tuning-multimodal.md): 使用 Sentence Transformers 透過對比式多模態三元組微調（triplet fine-tuning），讓 EmbeddingGemma 2 適應文字與視覺輸入。
+- [CellGemma 模型卡](https://gemma.ai/models/cellgemma/model-card.md): CellGemma（E4B）模型卡：架構、擾動預測的輸入與輸出、基準測試、最佳實務、訓練資料與預期用途。
+- [以 CellGemma 預測細胞擾動](https://gemma.ai/models/cellgemma/inference.md): 使用 CellGemma 與 ExpressionDecoder，透過 Hugging Face Transformers 執行單細胞藥物與 CRISPR 基因敲降預測。
+- [CellGemma 互動示範](https://gemma.ai/models/cellgemma/demo.md): 在瀏覽器中使用 CellGemma 互動探索單細胞藥物與 CRISPR 基因敲降預測。
 - [PaliGemma](https://gemma.ai/models/paligemma.md): PaliGemma 2 與 PaliGemma 是輕量級開放視覺語言模型（VLM），受 PaLI-3 啟發，並基於 SigLIP 視覺模型與 Gemma 語言模型等開放元件構建。
 - [PaliGemma 模型卡](https://gemma.ai/models/paligemma/model-card-v1.md): PaliGemma 是一款多功能、輕量的視覺語言模型（VLM），設計靈感來自 PaLI-3，並以 SigLIP 視覺模型與 Gemma 語言模型等開放元件為基礎。
 - [PaliGemma 2 模型卡](https://gemma.ai/models/paligemma/model-card-v2.md): PaliGemma 2 是 PaliGemma 視覺語言模型（VLM）的更新版本，納入了 Gemma 2 模型的能力。
