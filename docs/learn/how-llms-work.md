@@ -298,19 +298,47 @@ outputs = target_model.generate(
 )
 ```
 
-!!! warning "⚠️ 瀏覽器展示中的模擬候選 logits"
-    要執行一次即時的 Gemma 4 前向傳遞，在每個解碼步驟計算全部 `262,144` 個輸出 logits，需要數 GB 的模型權重與 GPU/NPU 運算。在上方的互動模擬器中：
+### 離散文字擴散（`DiffusionGemma`）
 
-    - **已驗證的 Gemma 4 規格與精確的即時數學**：每個候選**詞元 ID**（來自 `google/gemma-4-E2B-it/tokenizer.json` 的 `▁Paris` `#9079`、`▁located` `#5628`、`▁Lyon` `#49533`、`▁crystal` `#12707`、`len` `#3469` 等）、Gemma 4 的預設生成設定（`temperature = 1.0`、`top_k = 64`、`top_p = 0.95`）、**最終 Logit 軟限幅**公式（$30.0 \cdot \tanh(z / 30.0)$），以及**溫度縮放的 Softmax（$P(t_i) = \text{softmax}(z_i / T)$）、Top-K／Top-P（核）截斷與加權隨機取樣**，都會在你拖曳滑桿時即時在瀏覽器中執行。
-    - **模擬的候選 logits 與 MTP 軌跡**：模擬器不是透過神經前向傳遞對全部 `262,144` 個詞彙表詞元評分，而是在每個自回歸步驟使用**精選的前 6 個虛擬 logit 表**（以及一個具代表性的 4 詞元**多詞元預測**推測步驟，其中目標模型接受 3 個草稿、把未命中的第 4 個草稿換成自己的預測），讓你清楚看到溫度如何重塑機率分布，以及 `✂ 核／Top-K 截斷線`在何處切掉尾部。
+雖然標準解碼與 MTP 仍由左至右生成，**[DiffusionGemma 26B A4B](../models/diffusiongemma/explained.md)** 卻能平行生成整個 **256 詞元畫布**，打破單一使用者的記憶體瓶頸：
+
+1. **遞增因果預填 + 雙向畫布**：單一微調後的 Gemma 4 26B A4B MoE 主幹（`3.8B` 個活躍參數，`30` 層）先用**因果注意力**把你的提示（與已定案的區塊）預填進 KV 快取，再切換到**雙向注意力**，處理以**均勻隨機詞彙表詞元**初始化的 256 詞元畫布（**均勻狀態擴散**，而非僵硬的 `[MASK]` 詞元）。
+2. **溫度排程（`0.80 → 0.40`）**：DiffusionGemma 不用固定的取樣溫度，而是在去噪輪次之間把溫度從 **`0.80`** 線性衰減到 **`0.40`**——畫布還很雜訊時鼓勵探索，上下文穩定後再收緊預測。
+3. **熵界限取樣器與再加噪（`entropy_bound = 0.10`）**：在每輪去噪，取樣器會計算畫布每個位置的香農熵 $H = -\sum_i p_i \ln p_i$，把位置從熵最低（最有信心）排到最高，只有當 $\sum_{j \in S} H_j - \max_{j \in S} H_j \le 0.10$ 時才平行接受有信心的詞元。不確定的位置會用新的隨機詞彙表詞元**再加噪**，讓後面的輪次能在周圍上下文改變時修正先前的猜測。
+4. **適應性提早停止（`H < 0.005`，`stability = 1`）**：雖然去噪輪次的步數上限是 **`48`**，但只要畫布平均熵降到 **`0.005`** 以下、且 Top-1 預測在連續輪次保持不變，DiffusionGemma 就會提早停止——程式碼這類結構化任務經常只用較少輪次就完成，每次前向傳遞產生 **`15–20`** 個詞元。
+
+#### 自我修正：為什麼均勻狀態擴散能修正錯誤
+
+標準自迴歸模型——甚至早期的**遮罩擴散**模型（把 `[MASK]` 詞元換掉就定案了那個詞）——一旦定案某個詞元就無法再回頭。**DiffusionGemma** 透過**均勻狀態擴散**與**自我條件化**避開這種僵硬：
+
+- **每個位置都保持可變**：因為雜訊以隨機詞彙表詞元表示，而非 `[MASK]` 佔位符，雙向去噪器在每輪都會重新評分**全部 256 個畫布位置**——不只是未遮罩的缺口。
+- **自我條件化帶著信心記憶**：每一步之後，DiffusionGemma 會把 softmax 後的機率分布乘上嵌入表，再把這個摘要餵給下一輪，讓模型記住它預測了什麼、信心有多高。
+- **再加噪讓動態修正成為可能**：如果某個詞元的信心在後面的輪次下降——因為新浮現的周圍詞語與它矛盾——熵界限取樣器會**再加噪**該位置（換成新的隨機詞元，讓模型保持與訓練分布一致），而不是留著過時的猜測。下一輪去噪器會換上更合適的詞元——例如把第 3 槽第 1 輪的暫定猜測（`▁known`）在第 2 輪再加噪（當時 `▁over ▁the ▁world` 浮現），到第 3 輪修正為 `▁famous`（在上方示範中以 `✦` 標示）。
+
+```python
+from transformers import DiffusionGemmaForBlockDiffusion, AutoProcessor, TextDiffusionStreamer
+
+MODEL_ID = "google/diffusiongemma-26B-A4B-it"
+model = DiffusionGemmaForBlockDiffusion.from_pretrained(MODEL_ID, dtype="auto", device_map="auto")
+processor = AutoProcessor.from_pretrained(MODEL_ID)
+streamer = TextDiffusionStreamer(tokenizer=processor.tokenizer)
+
+outputs = model.generate(**inputs, max_new_tokens=512, streamer=streamer)
+```
+
+!!! warning "⚠️ 瀏覽器展示中的模擬候選 logits"
+    要執行一次即時的 Gemma 4 或 DiffusionGemma 前向傳遞，在每個解碼步驟計算全部 `262,144` 個輸出 logits，需要數 GB 的模型權重與 GPU/NPU 運算。在上方的互動模擬器中：
+
+    - **已驗證的 Gemma 4 規格與精確的即時數學**：每個候選**詞元 ID**（來自 `google/gemma-4-E2B-it/tokenizer.json` 的 `▁Paris` `#9079`、`▁located` `#5628`、`▁Lyon` `#49533`、`▁crystal` `#12707`、`len` `#3469` 等）、Gemma 4 的預設生成設定（`temperature = 1.0`、`top_k = 64`、`top_p = 0.95`）、DiffusionGemma 的官方取樣器預設值（`temperature = 0.80 → 0.40`、`entropy_bound = 0.10`、`max_steps = 48`、適應性停止 `H < 0.005` 與穩定性）、**最終 Logit 軟限幅**公式（$30.0 \cdot \tanh(z / 30.0)$）、**溫度縮放的 Softmax（$P(t_i) = \text{softmax}(z_i / T)$）、Top-K／Top-P（核）截斷、加權隨機取樣**，以及**香農熵（$H = -\sum p_i \ln p_i$）＋熵界限選取**，都會在你拖曳滑桿時即時在瀏覽器中執行。
+    - **模擬的候選 logits、MTP 與 DiffusionGemma 軌跡**：模擬器不是透過神經前向傳遞對全部 `262,144` 個詞彙表詞元評分，而是在每個步驟使用**精選的前 6 個虛擬 logit 表**（加上一個具代表性的 4 詞元 **MTP** 推測步驟，以及 256 詞元 **DiffusionGemma** 平行去噪軌跡的 8 槽切片），讓你清楚看到溫度、Top-K／Top-P 與熵界限如何形塑取樣與再加噪。
 
 ### 重點整理
 
-下一個詞元取樣會把最終的 Transformer 隱藏狀態，一步一步轉換成生成的文字：
+下一個詞元取樣會把最終的 Transformer 隱藏狀態轉換成生成的文字——無論是一次一個詞元，還是一整個畫布平行生成：
 
 - **logits 轉機率**：**語言模型頭（`lm_head`）**一次對全部 `262,144` 個詞彙表詞元評分（重複使用綁定的嵌入矩陣，並把極端 logits 軟限幅在 `30.0`），再由 **Softmax** 把原始分數轉換成總和為 `100%` 的機率分布。
 - **取樣形塑精確度與創意**：**溫度（$T = 1.0$）**控制分布的尖銳或平坦程度，而 **Top-K（`64`）**與 **Top-P（`0.95`）**則剪掉不太可能的長尾詞元，讓 Gemma 4 即使在創意生成時也能保持連貫。
-- **自回歸迴圈（與 MTP 加速）**：LLM 一次產生一個詞元：把每個取樣的詞元附加回輸入，再重複前向傳遞，直到它輸出 `<turn|>`（`ID 106`）或 `<eos>`（`ID 1`）——而 Gemma 4 的 4 層**多詞元預測（MTP）**草稿模型會以一次平行傳遞提出並驗證 4 個詞元，把這個迴圈加速約 3 倍。
+- **自迴歸、MTP 與 DiffusionGemma 解碼**：標準 LLM 一次產生一個詞元，直到 `<turn|>`（`ID 106`）或 `<eos>`（`ID 1`）。Gemma 4 的 4 層 **MTP** 草稿模型會以一次傳遞提出並驗證 4 個詞元，把這個迴圈加速約 3 倍，而 **[DiffusionGemma](../tutorials/visual-guides/diffusiongemma.md)** 則用**均勻狀態擴散**（`T = 0.80 → 0.40`、`entropy_bound = 0.10`、在 `H < 0.005` 時適應性停止）平行去噪整個 256 詞元畫布。
 
 既然我們已經知道模型如何預測下一個詞元，接下來在**步驟 5**看看指令微調、聊天範本、`<|think|>` 推理通道與工具呼叫，如何把這個「下一個詞元」迴圈變成聰明的助理。
 
@@ -419,7 +447,7 @@ print(parsed["content"])
 1. **[分詞](#1-分詞從文字到數字)**把文字、數字與控制標記拆成整數 ID，來自共用的 **262,144 個詞元**詞彙表。
 2. **[嵌入](#2-嵌入將-id-轉化為意義)**把這些 ID（連同投影後的影像圖塊與音訊影格）對應到高維意義向量（`1,536` 到 `5,376` 維），在行動裝置尺寸（E2B/E4B）上再以快閃記憶體友善的**逐層嵌入（PLE）**強化。
 3. **[注意力與 Transformer 層](#3-注意力與層連結上下文)**透過交錯快速的**局部滑動視窗**層與記憶體最佳化的**全域注意力**層（`p-RoPE`，加上 12B/26B A4B/31B 的 `K = V`，或 E2B/E4B 的跨層 KV 共用），再搭配 **GeGLU** 或**混合專家（MoE）**前饋網路，把上下文連結到 **256K 個詞元**。
-4. **[下一個詞元取樣](#4-取樣預測下一個詞元)**把最終向量轉換成 **262,144 個 logits**，以**溫度（`1.0`）**套用 Softmax，用 **Top-K（`64`）**與 **Top-P（`0.95`）**篩選，再抽出下一個詞元——並由**多詞元預測（MTP）**推測式解碼加速。
+4. **[下一個詞元取樣](#4-取樣預測下一個詞元)**把最終向量轉換成 **262,144 個 logits**，以**溫度（`1.0`）**套用 Softmax，用 **Top-K（`64`）**與 **Top-P（`0.95`）**篩選，再抽出下一個詞元——並由**多詞元預測（MTP）**推測式解碼加速，或透過 **DiffusionGemma** 畫布去噪平行化。
 5. **聊天範本與思考模式**使用保留詞元（<code class="token-turn">&lt;&#124;turn&gt;</code>、<code class="token-think">&lt;&#124;think&#124;&gt;</code>、<code class="token-think">&lt;&#124;channel&gt;thought</code>、<code class="token-tool">&lt;&#124;tool_call&gt;</code>），讓自回歸迴圈能像聰明的助理一樣計畫、推理與行動。
 
 ### 接下來
@@ -428,6 +456,7 @@ print(parsed["content"])
 - [提示格式](../get-started/prompt-formatting.md)：每個輪次、思考、多模態與工具使用的控制詞元。
 - [Gemma 4 視覺指南](../tutorials/visual-guides/gemma-4.md)：以圖解說明 p-RoPE、K=V 全域注意力、MoE 路由與逐層嵌入。
 - [MTP 視覺指南](../tutorials/visual-guides/mtp.md)：逐步說明草稿模型與推測式解碼。
+- [DiffusionGemma 視覺指南](../tutorials/visual-guides/diffusiongemma.md)：離散文字擴散、熵界限取樣與多畫布區塊。
 - [Gemma 4 模型](../models/gemma-4/index.md)：比較 E2B、E4B、12B、26B A4B 與 31B 的規格與記憶體需求。
 
 </section>

@@ -4328,6 +4328,326 @@
     return p.steps[clampedIdx];
   };
 
+  /* DiffusionGemma (26B A4B MoE): Uniform State Diffusion over parallel canvas slots.
+     Token IDs match Google's Gemma 4 262K vocabulary; logits & entropy-bound math run live. */
+  const DIFFUSION_SCENARIOS = [
+    {
+      passTemps: [0.80, 0.67, 0.53, 0.40],
+      passNotes: [
+        "畫布已以 8 個均勻隨機詞元初始化 — 點選「去噪一步」執行第 1 輪。",
+        "第 1 輪（T=0.80）：鎖定 ▁Paris、逗號與暫定猜測 ▁known；其餘槽位重新加噪。",
+        "第 2 輪（T=0.67）：隨著 ▁over ▁the ▁world . 浮現，槽位 3 對 ▁known 失去信心並重新加噪！",
+        "第 3 輪（T=0.53）：自我修正完成 — 槽位 3 改為 ▁famous ✦，▁all 收斂（8/8）。",
+        "第 4 輪（T=0.40）：Top-1 預測連續 2 輪穩定且平均熵 < 0.005 → 適應性提早停止（4/48）。",
+      ],
+      slots: [
+        {
+          target: { t: "▁Paris", id: 9079 },
+          alts: [{ t: "▁located", id: 5628 }, { t: "▁known", id: 3224 }, { t: "▁home", id: 2033 }, { t: "▁a", id: 496 }, { t: "▁the", id: 506 }],
+          initNoise: { t: "▁fish", id: 5385 },
+          renoise: [{ t: "▁chair", id: 9048 }, { t: "▁fox", id: 37423 }],
+          passGaps: [5.5, 5.5, 5.5, 5.6],
+        },
+        {
+          target: { t: ",", id: 236764 },
+          alts: [{ t: ".", id: 236761 }, { t: "!", id: 236888 }, { t: "▁and", id: 532 }, { t: "▁which", id: 837 }, { t: "▁in", id: 528 }],
+          initNoise: { t: "▁rug", id: 17558 },
+          renoise: [{ t: "▁if", id: 768 }, { t: "▁bed", id: 4086 }],
+          passGaps: [5.4, 5.3, 5.3, 5.5],
+        },
+        {
+          target: { t: "▁famous", id: 9639 },
+          pass1Leader: { t: "▁known", id: 3224 },
+          alts: [{ t: "▁known", id: 3224 }, { t: "▁home", id: 2033 }, { t: "▁visited", id: 13896 }, { t: "▁situated", id: 21988 }, { t: "▁a", id: 496 }],
+          initNoise: { t: "4", id: 236812 },
+          renoise: [{ t: "▁mat", id: 1756 }, { t: "▁bird", id: 8001 }],
+          passGaps: [5.2, 0.45, 4.7, 5.1],
+        },
+        {
+          target: { t: "▁all", id: 784 },
+          alts: [{ t: "▁around", id: 2101 }, { t: "▁across", id: 3418 }, { t: "▁for", id: 573 }, { t: "▁throughout", id: 5459 }, { t: "▁in", id: 528 }],
+          initNoise: { t: "▁chair", id: 9048 },
+          renoise: [{ t: "▁table", id: 2633 }, { t: "▁dog", id: 4799 }],
+          passGaps: [0.50, 1.4, 4.1, 4.8],
+        },
+        {
+          target: { t: "▁over", id: 1024 },
+          alts: [{ t: "▁around", id: 2101 }, { t: "▁across", id: 3418 }, { t: "▁in", id: 528 }, { t: "▁by", id: 684 }, { t: "▁for", id: 573 }],
+          initNoise: { t: "▁if", id: 768 },
+          renoise: [{ t: "▁cat", id: 5866 }, { t: "▁earth", id: 7764 }],
+          passGaps: [0.70, 4.5, 4.3, 4.7],
+        },
+        {
+          target: { t: "▁the", id: 506 },
+          alts: [{ t: "▁this", id: 672 }, { t: "▁a", id: 496 }, { t: "▁its", id: 1061 }, { t: "▁our", id: 1023 }, { t: "▁all", id: 784 }],
+          initNoise: { t: "▁fox", id: 37423 },
+          renoise: [{ t: "▁king", id: 9615 }, { t: "▁fast", id: 4592 }],
+          passGaps: [2.2, 4.8, 4.9, 5.3],
+        },
+        {
+          target: { t: "▁world", id: 1902 },
+          alts: [{ t: "▁earth", id: 7764 }, { t: "▁France", id: 7001 }, { t: "▁people", id: 1331 }, { t: "▁time", id: 990 }, { t: "▁day", id: 1719 }],
+          initNoise: { t: "▁json", id: 8373 },
+          renoise: [{ t: "▁queen", id: 26476 }, { t: "▁matrix", id: 6113 }],
+          passGaps: [2.5, 4.6, 4.8, 5.2],
+        },
+        {
+          target: { t: ".", id: 236761 },
+          alts: [{ t: "!", id: 236888 }, { t: ",", id: 236764 }, { t: "▁and", id: 532 }, { t: "▁because", id: 1547 }, { t: "▁for", id: 573 }],
+          initNoise: { t: "▁bed", id: 4086 },
+          renoise: [{ t: "▁code", id: 3393 }, { t: "▁hello", id: 29104 }],
+          passGaps: [5.0, 5.1, 5.2, 5.5],
+        },
+      ],
+    },
+    {
+      passTemps: [0.80, 0.67, 0.53, 0.40],
+      passNotes: [
+        "畫布已以 8 個均勻隨機詞元初始化 — 點選「去噪一步」執行第 1 輪。",
+        "第 1 輪（T=0.80）：鎖定 ▁crystal、▁lantern 與暫定猜測 ▁glowing；其餘槽位重新加噪。",
+        "第 2 輪（T=0.67）：隨著 ▁a ▁stream . 浮現，槽位 3 捨棄 ▁glowing（重複提示詞）並重新加噪！",
+        "第 3 輪（T=0.53）：自我修正完成 — 槽位 3 改為 ▁floating ✦，全部 8 個槽位收斂。",
+        "第 4 輪（T=0.40）：Top-1 預測連續 2 輪穩定且平均熵 < 0.005 → 適應性提早停止（4/48）。",
+      ],
+      slots: [
+        {
+          target: { t: "▁crystal", id: 12707 },
+          alts: [{ t: "▁hidden", id: 11497 }, { t: "▁secret", id: 6789 }, { t: "▁golden", id: 13935 }, { t: "▁tiny", id: 16383 }, { t: "▁small", id: 1944 }],
+          initNoise: { t: "▁code", id: 3393 },
+          renoise: [{ t: "▁json", id: 8373 }, { t: "▁matrix", id: 6113 }],
+          passGaps: [5.5, 5.5, 5.5, 5.6],
+        },
+        {
+          target: { t: "▁lantern", id: 41865 },
+          alts: [{ t: "▁portal", id: 22238 }, { t: "▁key", id: 2307 }, { t: "▁map", id: 4187 }, { t: "▁acorn", id: 217839 }, { t: "▁stream", id: 6381 }],
+          initNoise: { t: "▁matrix", id: 6113 },
+          renoise: [{ t: "▁table", id: 2633 }, { t: "▁chair", id: 9048 }],
+          passGaps: [5.4, 5.3, 5.3, 5.5],
+        },
+        {
+          target: { t: "▁floating", id: 18224 },
+          pass1Leader: { t: "▁glowing", id: 39622 },
+          alts: [{ t: "▁glowing", id: 39622 }, { t: "▁resting", id: 31432 }, { t: "▁that", id: 600 }, { t: "▁beneath", id: 25038 }, { t: "▁in", id: 528 }],
+          initNoise: { t: "▁dog", id: 4799 },
+          renoise: [{ t: "▁cat", id: 5866 }, { t: "▁rug", id: 17558 }],
+          passGaps: [5.2, 0.40, 4.8, 5.2],
+        },
+        {
+          target: { t: "▁over", id: 1024 },
+          alts: [{ t: "▁beneath", id: 25038 }, { t: "▁on", id: 580 }, { t: "▁by", id: 684 }, { t: "▁in", id: 528 }, { t: "▁from", id: 699 }],
+          initNoise: { t: "▁queen", id: 26476 },
+          renoise: [{ t: "▁king", id: 9615 }, { t: "▁bird", id: 8001 }],
+          passGaps: [0.60, 1.5, 4.1, 4.8],
+        },
+        {
+          target: { t: "▁a", id: 496 },
+          alts: [{ t: "▁the", id: 506 }, { t: "▁this", id: 672 }, { t: "▁an", id: 614 }, { t: "▁its", id: 1061 }, { t: "▁some", id: 1070 }],
+          initNoise: { t: "4", id: 236812 },
+          renoise: [{ t: "▁quantum", id: 12705 }, { t: "▁fast", id: 4592 }],
+          passGaps: [2.3, 4.8, 5.0, 5.3],
+        },
+        {
+          target: { t: "▁tiny", id: 16383 },
+          alts: [{ t: "▁small", id: 1944 }, { t: "▁deep", id: 5268 }, { t: "▁slow", id: 5111 }, { t: "▁fast", id: 4592 }, { t: "▁new", id: 861 }],
+          initNoise: { t: "▁hello", id: 29104 },
+          renoise: [{ t: "▁fish", id: 5385 }, { t: "▁mat", id: 1756 }],
+          passGaps: [0.80, 4.5, 4.2, 4.7],
+        },
+        {
+          target: { t: "▁stream", id: 6381 },
+          alts: [{ t: "▁floor", id: 6413 }, { t: "▁house", id: 3155 }, { t: "▁world", id: 1902 }, { t: "▁mat", id: 1756 }, { t: "▁bird", id: 8001 }],
+          initNoise: { t: "▁if", id: 768 },
+          renoise: [{ t: "▁bed", id: 4086 }, { t: "▁earth", id: 7764 }],
+          passGaps: [2.4, 4.6, 4.9, 5.2],
+        },
+        {
+          target: { t: ".", id: 236761 },
+          alts: [{ t: "!", id: 236888 }, { t: ",", id: 236764 }, { t: "▁that", id: 600 }, { t: "▁and", id: 532 }, { t: "▁in", id: 528 }],
+          initNoise: { t: "▁table", id: 2633 },
+          renoise: [{ t: "▁fox", id: 37423 }, { t: "▁chair", id: 9048 }],
+          passGaps: [5.0, 5.2, 5.3, 5.5],
+        },
+      ],
+    },
+    {
+      passTemps: [0.80, 0.60, 0.40],
+      passNotes: [
+        "畫布已以 8 個均勻隨機詞元初始化 — 點選「去噪一步」執行第 1 輪。",
+        "第 1 輪（T=0.80）：結構化 Python 語法錨點 ): 、換行、縮排與 ) 在一輪內全部確定！",
+        "第 2 輪（T=0.60）：剩餘的迴圈界限與本體（5、▁print、(、i）一起收斂。",
+        "第 3 輪（T=0.40）：程式碼僅 3 輪即收斂（平均熵 < 0.005）→ 適應性提早停止（3/48）。",
+      ],
+      slots: [
+        {
+          target: { t: "5", id: 236810 },
+          alts: [{ t: "1", id: 236770 }, { t: "n", id: 236749 }, { t: "len", id: 3469 }, { t: "0", id: 236771 }, { t: "2", id: 236778 }],
+          initNoise: { t: "▁fox", id: 37423 },
+          renoise: [{ t: "▁fish", id: 5385 }, { t: "▁chair", id: 9048 }],
+          passGaps: [1.2, 4.4, 5.0],
+        },
+        {
+          target: { t: "):", id: 1473 },
+          alts: [{ t: ")", id: 236768 }, { t: ",", id: 236764 }, { t: "0", id: 236771 }, { t: "]:", id: 9414 }, { t: "▁", id: 236743 }],
+          initNoise: { t: "▁queen", id: 26476 },
+          renoise: [{ t: "▁rug", id: 17558 }, { t: "▁bed", id: 4086 }],
+          passGaps: [5.5, 5.6, 5.7],
+        },
+        {
+          target: { t: "\\n", id: 107 },
+          alts: [{ t: "▁print", id: 1887 }, { t: "▁pass", id: 1786 }, { t: "▁return", id: 994 }, { t: "▁if", id: 768 }, { t: "▁▁▁▁", id: 140 }],
+          initNoise: { t: "▁bird", id: 8001 },
+          renoise: [{ t: "▁cat", id: 5866 }, { t: "▁mat", id: 1756 }],
+          passGaps: [5.3, 5.4, 5.6],
+        },
+        {
+          target: { t: "▁▁▁▁", id: 140 },
+          alts: [{ t: "▁▁", id: 138 }, { t: "▁▁▁", id: 139 }, { t: "▁print", id: 1887 }, { t: "▁pass", id: 1786 }, { t: "\\n", id: 107 }],
+          initNoise: { t: "▁earth", id: 7764 },
+          renoise: [{ t: "▁dog", id: 4799 }, { t: "▁table", id: 2633 }],
+          passGaps: [5.2, 5.3, 5.5],
+        },
+        {
+          target: { t: "▁print", id: 1887 },
+          alts: [{ t: "▁pass", id: 1786 }, { t: "▁return", id: 994 }, { t: "▁if", id: 768 }, { t: "▁for", id: 573 }, { t: "▁while", id: 1651 }],
+          initNoise: { t: "▁king", id: 9615 },
+          renoise: [{ t: "▁fast", id: 4592 }, { t: "▁tiny", id: 16383 }],
+          passGaps: [1.5, 4.5, 5.1],
+        },
+        {
+          target: { t: "(", id: 236769 },
+          alts: [{ t: "▁(", id: 568 }, { t: "▁", id: 236743 }, { t: ",", id: 236764 }, { t: ":", id: 236787 }, { t: "=", id: 236784 }],
+          initNoise: { t: "▁hello", id: 29104 },
+          renoise: [{ t: "▁quantum", id: 12705 }, { t: "▁matrix", id: 6113 }],
+          passGaps: [1.8, 4.6, 5.2],
+        },
+        {
+          target: { t: "i", id: 236747 },
+          alts: [{ t: "▁i", id: 858 }, { t: "n", id: 236749 }, { t: "x", id: 236781 }, { t: "1", id: 236770 }, { t: "0", id: 236771 }],
+          initNoise: { t: "▁mat", id: 1756 },
+          renoise: [{ t: "▁bird", id: 8001 }, { t: "▁fox", id: 37423 }],
+          passGaps: [2.1, 4.4, 5.0],
+        },
+        {
+          target: { t: ")", id: 236768 },
+          alts: [{ t: "):", id: 1473 }, { t: ",", id: 236764 }, { t: "\\n", id: 107 }, { t: "]", id: 236842 }, { t: ";", id: 236793 }],
+          initNoise: { t: "▁chair", id: 9048 },
+          renoise: [{ t: "▁if", id: 768 }, { t: "▁cat", id: 5866 }],
+          passGaps: [5.0, 5.3, 5.5],
+        },
+      ],
+    },
+  ];
+
+  const buildDiffusionCandidates = (slotCfg, passIdx, temp) => {
+    const gap = slotCfg.passGaps[passIdx - 1];
+    const useEarlyLeader = passIdx === 1 && slotCfg.pass1Leader;
+    const leader = useEarlyLeader ? slotCfg.pass1Leader : slotCfg.target;
+    const runners = useEarlyLeader
+      ? [slotCfg.target, ...slotCfg.alts.filter((a) => a.t !== slotCfg.pass1Leader.t)]
+      : slotCfg.alts;
+    const ordered = [leader, ...runners.slice(0, 5)];
+    const rawLogits = [
+      14.4,
+      14.4 - gap,
+      14.4 - gap * 1.25,
+      14.4 - gap * 1.5,
+      14.4 - gap * 1.75,
+      14.4 - gap * 2.0,
+    ];
+    const capped = ordered.map((tok, idx) => ({
+      ...tok,
+      logit: rawLogits[idx],
+      softLogit: 30.0 * Math.tanh(rawLogits[idx] / 30.0),
+    }));
+    const maxL = capped[0].softLogit;
+    const effTemp = Math.max(0.05, temp);
+    const exps = capped.map((c) => Math.exp((c.softLogit - maxL) / effTemp));
+    const sumExp = exps.reduce((a, b) => a + b, 0) || 1;
+    let entropy = 0;
+    const candidates = capped.map((c, idx) => {
+      const prob = exps[idx] / sumExp;
+      if (prob > 1e-12) entropy -= prob * Math.log(prob);
+      return { ...c, prob };
+    });
+    return { candidates, entropy, topTok: candidates[0] };
+  };
+
+  const computeDiffusionPass = (promptIdx, passIdx, tempOverride, entropyBound) => {
+    const sc = DIFFUSION_SCENARIOS[promptIdx];
+    const maxPass = sc.passTemps.length;
+    const clampedPass = Math.max(0, Math.min(passIdx, maxPass));
+    const evalPassIdx = clampedPass === 0 ? 1 : clampedPass;
+    const schedTemp = sc.passTemps[evalPassIdx - 1];
+    const effTemp = tempOverride !== null ? tempOverride : schedTemp;
+
+    const evaluated = sc.slots.map((slotCfg) => buildDiffusionCandidates(slotCfg, evalPassIdx, effTemp));
+    const order = evaluated.map((_, i) => i).sort((a, b) => evaluated[a].entropy - evaluated[b].entropy);
+    const acceptedFlags = new Array(sc.slots.length).fill(false);
+    let sumH = 0;
+    let maxH = 0;
+    for (const idx of order) {
+      const nextSum = sumH + evaluated[idx].entropy;
+      const nextMax = Math.max(maxH, evaluated[idx].entropy);
+      if (nextSum - nextMax <= entropyBound) {
+        acceptedFlags[idx] = true;
+        sumH = nextSum;
+        maxH = nextMax;
+      } else {
+        break;
+      }
+    }
+
+    const prevEvaluated = clampedPass >= 2
+      ? sc.slots.map((slotCfg) => buildDiffusionCandidates(slotCfg, clampedPass - 1, sc.passTemps[clampedPass - 2]))
+      : null;
+
+    const slots = sc.slots.map((slotCfg, idx) => {
+      const ev = evaluated[idx];
+      if (clampedPass === 0) {
+        return {
+          ...ev,
+          accepted: false,
+          status: "noise",
+          displayTok: slotCfg.initNoise,
+          revised: false,
+        };
+      }
+      const accepted = acceptedFlags[idx];
+      const revised = Boolean(accepted && clampedPass >= 2 && slotCfg.pass1Leader);
+      const displayTok = accepted
+        ? ev.topTok
+        : slotCfg.renoise[(clampedPass - 1) % slotCfg.renoise.length];
+      return {
+        ...ev,
+        accepted,
+        status: accepted ? "accepted" : "renoised",
+        displayTok,
+        revised,
+      };
+    });
+
+    const meanEntropy = evaluated.reduce((acc, s) => acc + s.entropy, 0) / evaluated.length;
+    const stable = Boolean(
+      prevEvaluated &&
+      evaluated.every((s, idx) => s.topTok.t === prevEvaluated[idx].topTok.t)
+    );
+    const earlyStop = clampedPass >= 2 && meanEntropy < 0.005 && stable;
+    const acceptedCount = clampedPass === 0 ? 0 : acceptedFlags.filter(Boolean).length;
+
+    return {
+      passIdx: clampedPass,
+      maxPass,
+      schedTemp,
+      effTemp,
+      slots,
+      acceptedCount,
+      meanEntropy,
+      stable,
+      earlyStop,
+      note: sc.passNotes[clampedPass],
+    };
+  };
+
   const mountSampling = (el) => {
     let promptIdx = 0;
     let stepIdx = 0;
@@ -4335,11 +4655,21 @@
     let temp = 1.0;
     let topK = 64;
     let topP = 0.95;
-    let mtpMode = false;
+    let decodingMode = "standard"; // "standard" | "mtp" | "diffusion"
     // MTP speculative step: "idle" → "drafting" → "verifying" → "accepting" → "rejecting" → "done"
     let mtpPhase = "idle";
     let mtpDraftedCount = 0;
     let mtpVerifiedCount = 0;
+    let mtpDraftLimit = 4;
+    let mtpSchedule = "constant"; // "constant" | "heuristic"
+    // DiffusionGemma state
+    let diffPass = 0;
+    let diffSlotIdx = 0;
+    let diffEntropyBound = 0.10;
+    let diffTempOverride = null;
+    let diffDenoising = false;
+    let diffPopPass = -1;
+    let diffTimer = null;
     // One-shot animation targets (cleared right after render so re-renders don't replay them).
     let mtpEnterIdx = -1;
     let mtpPopIdx = -1;
@@ -4352,12 +4682,13 @@
 
     el.innerHTML = `
       <div class="llm-widget__header">
-        <p class="llm-widget__title">下一個詞元取樣 &amp; 推測式解碼</p>
+        <p class="llm-widget__title">下一個詞元取樣、推測式與擴散解碼</p>
         <div class="llm-toolbar__group" role="group" aria-label="解碼模式">
           <span class="llm-toolbar__label">模式</span>
           <div class="llm-seg">
-            <button type="button" class="llm-seg__btn llm-seg__btn--active" data-mtp-mode="off">標準（1 個詞元）</button>
-            <button type="button" class="llm-seg__btn" data-mtp-mode="on">Gemma 4 MTP（4 個詞元）</button>
+            <button type="button" class="llm-seg__btn llm-seg__btn--active" data-decoding-mode="standard">標準（1 個詞元）</button>
+            <button type="button" class="llm-seg__btn" data-decoding-mode="mtp">Gemma 4 MTP（推測式）</button>
+            <button type="button" class="llm-seg__btn" data-decoding-mode="diffusion">DiffusionGemma（平行）</button>
           </div>
         </div>
       </div>
@@ -4378,10 +4709,10 @@
       </div>
       <div class="llm-sampling-params" aria-label="取樣參數">
         <div class="llm-sampling-params__head">
-          <span class="llm-toolbar__label">取樣參數</span>
+          <span class="llm-toolbar__label" data-role="params-title">取樣參數</span>
           <button type="button" class="llm-action-btn llm-action-btn--ghost" data-action="reset-defaults" style="padding:0.15rem 0.5rem;font-size:0.7rem;">重設為預設值（T=1.0, K=64, P=0.95）</button>
         </div>
-        <div class="llm-slider-grid" style="margin-bottom:0;">
+        <div class="llm-slider-grid" style="margin-bottom:0;" data-role="params-ar">
           <label class="llm-slider-card">
             <div style="display:flex;justify-content:space-between;">
               <strong>Temperature (T)</strong><code data-role="temp-val">1.00</code>
@@ -4401,6 +4732,50 @@
             <input type="range" min="0.10" max="1.00" step="0.05" value="0.95" data-role="topp" />
           </label>
         </div>
+        <div class="llm-slider-grid" style="margin-bottom:0;" data-role="params-mtp" hidden>
+          <label class="llm-slider-card">
+            <div style="display:flex;justify-content:space-between;">
+              <strong>草稿詞元（<code>num_assistant_tokens</code>）</strong><code data-role="mtp-drafts-val">4</code>
+            </div>
+            <input type="range" min="1" max="4" step="1" value="4" data-role="mtp-drafts" />
+          </label>
+          <div class="llm-slider-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.4rem;">
+              <strong>排程</strong>
+              <div class="llm-seg" role="group" aria-label="MTP 草稿排程">
+                <button type="button" class="llm-seg__btn llm-seg__btn--active" data-mtp-schedule="constant">固定</button>
+                <button type="button" class="llm-seg__btn" data-mtp-schedule="heuristic">啟發式</button>
+              </div>
+            </div>
+            <div data-role="mtp-sched-note" style="font-size:0.72rem;color:var(--gemma-text-muted);margin-top:0.35rem;">固定草稿視窗（N=4）</div>
+          </div>
+          <label class="llm-slider-card">
+            <div style="display:flex;justify-content:space-between;">
+              <strong>目標驗證溫度（T）</strong><code data-role="mtp-temp-val">1.00</code>
+            </div>
+            <input type="range" min="0" max="2" step="0.05" value="1.0" data-role="mtp-temp" />
+          </label>
+        </div>
+        <div class="llm-slider-grid" style="margin-bottom:0;" data-role="params-diff" hidden>
+          <label class="llm-slider-card">
+            <div style="display:flex;justify-content:space-between;">
+              <strong>Logit 溫度（T：0.80→0.40）</strong><code data-role="diff-temp-val">0.80</code>
+            </div>
+            <input type="range" min="0.10" max="1.50" step="0.05" value="0.80" data-role="diff-temp" />
+          </label>
+          <label class="llm-slider-card">
+            <div style="display:flex;justify-content:space-between;">
+              <strong>熵界限（EB）</strong><code data-role="diff-bound-val">0.10</code>
+            </div>
+            <input type="range" min="0.02" max="0.40" step="0.01" value="0.10" data-role="diff-bound" />
+          </label>
+          <div class="llm-slider-card">
+            <div style="display:flex;justify-content:space-between;">
+              <strong>適應性停止（&lt; 0.005）</strong><code data-role="diff-stop-val">0.819</code>
+            </div>
+            <div data-role="diff-stop-note" style="font-size:0.72rem;color:var(--gemma-text-muted);margin-top:0.3rem;">最多 48 步 · 平均熵 &lt; 0.005 且穩定時停止</div>
+          </div>
+        </div>
       </div>
     `;
 
@@ -4409,9 +4784,21 @@
     const barsEl = el.querySelector('[data-role="bars"]');
     const barsHeadEl = barsEl.querySelector('[data-role="bars-head"]');
     const barsListEl = barsEl.querySelector('[data-role="bars-list"]');
+    const paramsTitleEl = el.querySelector('[data-role="params-title"]');
+    const paramsArEl = el.querySelector('[data-role="params-ar"]');
+    const paramsMtpEl = el.querySelector('[data-role="params-mtp"]');
+    const paramsDiffEl = el.querySelector('[data-role="params-diff"]');
+    const resetDefaultsBtn = el.querySelector('[data-action="reset-defaults"]');
+    const sampleBtn = el.querySelector('[data-action="sample"]');
+    const autoBtn = el.querySelector('[data-action="auto-gen"]');
+    const resetPromptBtn = el.querySelector('[data-action="reset-prompt"]');
     const tempInput = el.querySelector('[data-role="temp"]');
     const topkInput = el.querySelector('[data-role="topk"]');
     const toppInput = el.querySelector('[data-role="topp"]');
+    const mtpDraftsInput = el.querySelector('[data-role="mtp-drafts"]');
+    const mtpTempInput = el.querySelector('[data-role="mtp-temp"]');
+    const diffTempInput = el.querySelector('[data-role="diff-temp"]');
+    const diffBoundInput = el.querySelector('[data-role="diff-bound"]');
     const barRows = [];
     const cutoffEl = document.createElement("div");
     cutoffEl.className = "llm-cutoff-divider";
@@ -4442,9 +4829,14 @@
 
     const clearTimers = () => {
       autoGenRunning = false;
+      diffDenoising = false;
       if (autoGenTimer) {
         clearTimeout(autoGenTimer);
         autoGenTimer = null;
+      }
+      if (diffTimer) {
+        clearTimeout(diffTimer);
+        diffTimer = null;
       }
       if (sweepTimer) {
         clearInterval(sweepTimer);
@@ -4455,9 +4847,10 @@
         mtpTimer = null;
         if (mtpPhase === "accepting" || mtpPhase === "rejecting") {
           const p = SAMPLING_PROMPTS[promptIdx];
-          generatedTokens = [...p.mtpTarget];
-          mtpDraftedCount = p.mtpDraft.length;
-          mtpVerifiedCount = p.mtpDraft.length;
+          const n = Math.min(mtpDraftLimit, p.mtpDraft.length);
+          generatedTokens = p.mtpTarget.slice(0, n);
+          mtpDraftedCount = n;
+          mtpVerifiedCount = n;
           mtpPhase = "done";
         } else if (mtpPhase !== "done") {
           // Interrupted mid-step before acceptance: drop unverified drafts.
@@ -4503,19 +4896,227 @@
       });
     };
 
+    const ensureBarRows = (count) => {
+      while (barRows.length < count) {
+        const entry = createBarRow();
+        barRows.push(entry);
+        barsListEl.appendChild(entry.row);
+      }
+      while (barRows.length > count) {
+        barRows.pop().row.remove();
+      }
+    };
+
+    const renderDiffusion = (p) => {
+      const state = computeDiffusionPass(promptIdx, diffPass, diffTempOverride, diffEntropyBound);
+      const nSlots = state.slots.length;
+      const clampedSlotIdx = Math.max(0, Math.min(diffSlotIdx, nSlots - 1));
+      const activeSlot = state.slots[clampedSlotIdx];
+
+      el.querySelector('[data-role="diff-temp-val"]').textContent = `${state.effTemp.toFixed(2)}${diffTempOverride === null ? "（自動）" : ""}`;
+      diffTempInput.value = state.effTemp.toFixed(2);
+      el.querySelector('[data-role="diff-bound-val"]').textContent = diffEntropyBound.toFixed(2);
+      diffBoundInput.value = diffEntropyBound.toFixed(2);
+      el.querySelector('[data-role="diff-stop-val"]').textContent =
+        state.passIdx === 0 ? "初始" : `${state.meanEntropy.toFixed(4)}${state.earlyStop ? " ✓" : ""}`;
+      el.querySelector('[data-role="diff-stop-note"]').textContent = state.earlyStop
+        ? `已於第 ${state.passIdx}/48 輪提早停止（熵 < 0.005 且穩定）`
+        : state.passIdx === 0
+          ? "最多 48 步 · 平均熵 < 0.005 且穩定時停止"
+          : `穩定：${state.stable ? "是" : "否"} · 目標平均熵 < 0.005`;
+
+      const passStepLabel =
+        state.passIdx === 0
+          ? "第 0 輪（均勻雜訊初始）— 8 個槽位就緒"
+          : state.earlyStop
+            ? `第 ${state.passIdx} 輪（共 48 輪上限）· 提早停止 ✓（${nSlots}/${nSlots} 已收斂）`
+            : `第 ${state.passIdx} 輪（共 ${state.maxPass} 輪）· 已接受 ${state.acceptedCount}/${nSlots}`;
+
+      const slotButtonsHtml = state.slots
+        .map((s, idx) => {
+          const isSelected = idx === clampedSlotIdx;
+          const statusCls =
+            s.status === "noise"
+              ? "llm-diff-slot--noise"
+              : s.status === "renoised"
+                ? "llm-diff-slot--renoised"
+                : s.revised
+                  ? "llm-diff-slot--accepted llm-diff-slot--revised"
+                  : "llm-diff-slot--accepted";
+          const animCls = diffDenoising
+            ? "llm-diff-slot--denoising"
+            : diffPopPass === state.passIdx && s.accepted
+              ? "llm-diff-slot--locked"
+              : "";
+          const glyph = s.status === "noise" ? "~" : s.status === "renoised" ? "↻" : s.revised ? "✦" : "✓";
+          const title =
+            s.status === "noise"
+              ? `槽位 ${idx + 1}：隨機雜訊（${s.displayTok.t}）— 點選預覽第 1 輪`
+              : s.status === "renoised"
+                ? `槽位 ${idx + 1}：已重新加噪為 ${s.displayTok.t}（熵=${s.entropy.toFixed(3)}）`
+                : `槽位 ${idx + 1}：${s.displayTok.t}（熵=${s.entropy.toFixed(4)}）${s.revised ? " — 已自我修正！" : ""}`;
+          return `<button type="button" class="llm-diff-slot ${statusCls} ${animCls} ${isSelected ? "llm-diff-slot--selected" : ""}" data-diff-slot="${idx}" title="${escapeHtml(title)}"><span>${escapeHtml(fmtTok(s.displayTok.t))}</span><span class="llm-diff-slot__tag">${glyph}</span></button>`;
+        })
+        .join("");
+
+      const phases = ["初始", ...Array.from({ length: state.maxPass }, (_, i) => `第 ${i + 1} 輪`)];
+      const phaseHtml = phases
+        .map((label, i) => {
+          const cls = state.passIdx === i ? "llm-mtp-phase--active" : state.passIdx > i ? "llm-mtp-phase--done" : "";
+          return `<button type="button" class="llm-mtp-phase ${cls}" data-diff-pass="${i}" style="cursor:pointer;background:${state.passIdx === i ? "var(--gemma-cat-think-bg)" : state.passIdx > i ? "var(--gemma-cat-tool-bg)" : "transparent"};">${state.passIdx > i ? "✓ " : ""}${escapeHtml(label)}</button>`;
+        })
+        .join(`<span class="llm-mtp-arrow">→</span>`);
+
+      const arBlocks = Array.from({ length: nSlots }, () => `<span class="llm-mtp-cost__block llm-mtp-cost__block--muted"></span>`).join("");
+      const diffBlocks = Array.from({ length: state.maxPass }, (_, i) => {
+        const lit = i < state.passIdx;
+        const busy = diffDenoising && i === state.passIdx;
+        return `<span class="llm-mtp-cost__block ${lit ? "llm-mtp-cost__block--lit" : ""} ${busy ? "llm-mtp-cost__block--busy" : ""}"></span>`;
+      }).join("");
+
+      seqEl.innerHTML = `
+        <div style="font-size:0.78rem;color:var(--gemma-text-muted);margin-bottom:0.35rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.35rem;">
+          <span><strong>平行畫布</strong> · ${passStepLabel}</span>
+          <span class="llm-widget__badge">⚡ 雙向 256 畫布切片 · T=${state.effTemp.toFixed(2)}</span>
+        </div>
+        <div style="font-family:var(--md-code-font-family, monospace);font-size:0.92rem;display:flex;flex-wrap:wrap;align-items:center;gap:0.45rem;min-height:2.1rem;">
+          <span>${escapeHtml(p.basePrompt)}</span>
+          <div class="llm-diff-canvas ${diffDenoising ? "llm-diff-canvas--denoising" : ""} ${state.earlyStop ? "llm-diff-canvas--done" : ""}" role="group" aria-label="擴散畫布詞元槽位">${slotButtonsHtml}</div>
+        </div>
+        <div class="llm-mtp-panel">
+          <div class="llm-mtp-phases">${phaseHtml}</div>
+          <div class="llm-diff-metrics">
+            <div class="llm-diff-metric"><span>注意力與快取</span><strong>因果預填 + 雙向畫布</strong></div>
+            <div class="llm-diff-metric"><span>熵界限（${diffEntropyBound.toFixed(2)}）</span><strong>${state.passIdx === 0 ? "0 / 8 已鎖定" : `${state.acceptedCount} / ${nSlots} 已接受 · ${nSlots - state.acceptedCount} 已重新加噪`}</strong></div>
+            <div class="llm-diff-metric"><span>適應性停止（&lt; 0.005）</span><strong>${state.passIdx === 0 ? "等待第 1 輪" : state.earlyStop ? `✓ 平均熵 = ${state.meanEntropy.toFixed(4)} · 提早停止` : `平均熵 = ${state.meanEntropy.toFixed(4)}`}</strong></div>
+          </div>
+          <div class="llm-mtp-status ${state.earlyStop ? "llm-mtp-status--done" : ""}" aria-live="polite">${escapeHtml(diffDenoising ? `正在平行去噪全部 ${nSlots} 個畫布位置…` : state.note)}</div>
+          <div class="llm-mtp-cost">
+            <span>自迴歸</span>
+            <span class="llm-mtp-cost__blocks">${arBlocks}</span>
+            <span>${nSlots} 次循序前向傳遞</span>
+            <span>DiffusionGemma</span>
+            <span class="llm-mtp-cost__blocks">${diffBlocks}</span>
+            <span>${state.maxPass} 次平行傳遞（256 畫布上每傳遞 15–20 個詞元）</span>
+          </div>
+        </div>
+      `;
+
+      const slotPillsHtml = state.slots
+        .map((s, idx) => {
+          const isCur = idx === clampedSlotIdx;
+          const badge = s.status === "noise" ? "~" : s.status === "renoised" ? "↻" : s.revised ? "✦" : "✓";
+          return `<button type="button" class="llm-seg__btn ${isCur ? "llm-seg__btn--active" : ""}" data-diff-slot="${idx}">${escapeHtml(`#${idx + 1} ${fmtTok(s.displayTok.t).trim() || s.displayTok.t} ${badge}`)}</button>`;
+        })
+        .join("");
+
+      const slotBadge =
+        state.passIdx === 0
+          ? "正在預覽第 1 輪 logits"
+          : activeSlot.accepted
+            ? activeSlot.revised
+              ? `✦ 已自我修正 → ${activeSlot.topTok.t}`
+              : `✓ 已接受（${activeSlot.topTok.t}）`
+            : `↻ 已重新加噪（${activeSlot.displayTok.t}）`;
+
+      barsHeadEl.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.45rem;font-size:0.78rem;color:var(--gemma-text-muted);">
+          <span><strong style="color:var(--md-default-fg-color);">畫布槽位 #${clampedSlotIdx + 1}</strong> · H = <code>${activeSlot.entropy.toFixed(4)}</code> · ${escapeHtml(slotBadge)}</span>
+          <div class="llm-seg">${slotPillsHtml}</div>
+        </div>`;
+
+      ensureBarRows(activeSlot.candidates.length);
+      activeSlot.candidates.forEach((item, idx) => {
+        const pct = (item.prob * 100).toFixed(1);
+        const isTop = idx === 0;
+        const isAcceptedWinner = state.passIdx > 0 && isTop && activeSlot.accepted;
+        const isRejectedTop = state.passIdx > 0 && isTop && !activeSlot.accepted;
+        const statusLabel = isAcceptedWinner
+          ? activeSlot.revised
+            ? "✦ 已自我修正！"
+            : "✓ 已保留（低熵）"
+          : isRejectedTop
+            ? "↻ 已重新加噪（高熵）"
+            : isTop
+              ? "第 1 輪 Top-1"
+              : "競爭中";
+        const statusColor = isRejectedTop
+          ? "var(--gemma-cat-think-fg)"
+          : isAcceptedWinner
+            ? "var(--gemma-accent)"
+            : "var(--gemma-text-muted)";
+
+        const entry = barRows[idx];
+        entry.row.classList.toggle("llm-bar-row--filtered", !isTop);
+        entry.row.classList.toggle("llm-bar-row--scanning", diffDenoising && isTop);
+        entry.row.classList.toggle("llm-bar-row--winner", !diffDenoising && isAcceptedWinner);
+        entry.tokEl.textContent = item.t;
+        entry.idEl.textContent = `#${item.id}`;
+        entry.fillEl.style.width = `${Math.max(2, item.prob * 100)}%`;
+        entry.pctEl.textContent = `${pct}%`;
+        entry.statusEl.textContent = statusLabel;
+        entry.statusEl.style.color = statusColor;
+      });
+
+      if (cutoffEl.parentNode) cutoffEl.remove();
+      diffPopPass = -1;
+    };
+
     const render = () => {
+      const isDiff = decodingMode === "diffusion";
+      const mtpMode = decodingMode === "mtp";
+
       el.querySelector('[data-role="temp-val"]').textContent = temp.toFixed(2);
+      tempInput.value = temp.toFixed(2);
       el.querySelector('[data-role="topk-val"]').textContent = String(topK);
       el.querySelector('[data-role="topp-val"]').textContent = topP.toFixed(2);
-      el.querySelectorAll("[data-mtp-mode]").forEach((btn) => {
-        const isActive = (btn.dataset.mtpMode === "on") === mtpMode;
+      el.querySelector('[data-role="mtp-drafts-val"]').textContent = String(mtpDraftLimit);
+      mtpDraftsInput.value = String(mtpDraftLimit);
+      el.querySelector('[data-role="mtp-temp-val"]').textContent = temp.toFixed(2);
+      mtpTempInput.value = temp.toFixed(2);
+      el.querySelectorAll("[data-mtp-schedule]").forEach((btn) => {
+        const isActive = btn.dataset.mtpSchedule === mtpSchedule;
+        btn.classList.toggle("llm-seg__btn--active", isActive);
+        btn.setAttribute("aria-pressed", String(isActive));
+      });
+      const pForMtp = SAMPLING_PROMPTS[promptIdx];
+      const activeDraftSlice = pForMtp.mtpDraft.slice(0, mtpDraftLimit);
+      const hasMtpMiss = activeDraftSlice.some((d, i) => d !== pForMtp.mtpTarget[i]);
+      el.querySelector('[data-role="mtp-sched-note"]').textContent =
+        mtpSchedule === "constant"
+          ? `固定草稿視窗（N=${mtpDraftLimit}）`
+          : mtpPhase === "done"
+            ? hasMtpMiss
+              ? `未命中 → 下一個 N = ${Math.max(1, mtpDraftLimit - 1)}（−1）`
+              : `全部接受 → 下一個 N = ${mtpDraftLimit + 2}（+2）`
+            : "全部 ✓ → +2 · 任一未命中 → −1";
+
+      el.querySelectorAll("[data-decoding-mode]").forEach((btn) => {
+        const isActive = btn.dataset.decodingMode === decodingMode;
         btn.classList.toggle("llm-seg__btn--active", isActive);
         btn.setAttribute("aria-pressed", String(isActive));
       });
 
-      const autoBtn = el.querySelector('[data-action="auto-gen"]');
+      paramsArEl.hidden = decodingMode !== "standard";
+      paramsArEl.style.display = decodingMode === "standard" ? "" : "none";
+      paramsMtpEl.hidden = decodingMode !== "mtp";
+      paramsMtpEl.style.display = decodingMode === "mtp" ? "" : "none";
+      paramsDiffEl.hidden = decodingMode !== "diffusion";
+      paramsDiffEl.style.display = decodingMode === "diffusion" ? "" : "none";
+      paramsTitleEl.textContent = isDiff
+        ? "DiffusionGemma 排程器與熵界限取樣器"
+        : mtpMode
+          ? "Gemma 4 MTP 草稿器參數"
+          : "取樣參數";
+      resetDefaultsBtn.textContent = isDiff
+        ? "重設擴散預設值（T=0.80→0.40，EB=0.10）"
+        : mtpMode
+          ? "重設 MTP 預設值（N=4，固定，T=1.0）"
+          : "重設為預設值（T=1.0, K=64, P=0.95）";
+      sampleBtn.textContent = isDiff ? "✦ 去噪一步" : "🎲 取樣下一個";
+      resetPromptBtn.textContent = isDiff ? "↺ 重新加噪" : "↺ 重置";
+
       autoBtn.classList.toggle("llm-action-btn--running", autoGenRunning);
-      autoBtn.textContent = autoGenRunning ? "⏸ 停止自動生成" : "▶ 自動生成";
+      autoBtn.textContent = autoGenRunning ? "⏸ 停止自動生成" : isDiff ? "▶ 自動去噪" : "▶ 自動生成";
 
       if (!promptsEl.children.length) {
         promptsEl.innerHTML = SAMPLING_PROMPTS.map(
@@ -4529,6 +5130,11 @@
       });
 
       const p = SAMPLING_PROMPTS[promptIdx];
+      if (isDiff) {
+        renderDiffusion(p);
+        return;
+      }
+
       const totalSteps = p.steps.length;
       const clampedStepIdx = Math.min(stepIdx, totalSteps - 1);
       const sampledAtStep = generatedTokens[clampedStepIdx];
@@ -4537,11 +5143,12 @@
           ? `步驟 1 / ${totalSteps} — 準備取樣`
           : `步驟 ${clampedStepIdx + 1} / ${totalSteps}（已取樣 ${generatedTokens.length}/${totalSteps}）`;
 
+      const mtpDrafts = p.mtpDraft.slice(0, mtpDraftLimit);
       const mtpRunning =
         mtpMode &&
         (mtpPhase === "drafting" || mtpPhase === "verifying" || mtpPhase === "accepting" || mtpPhase === "rejecting");
       const ghostHtml = mtpRunning
-        ? p.mtpDraft
+        ? mtpDrafts
           .slice(mtpVerifiedCount, mtpDraftedCount)
           .map((tok, i) => {
             const idx = mtpVerifiedCount + i;
@@ -4560,14 +5167,14 @@
       seqEl.innerHTML = `
         <div style="font-size:0.78rem;color:var(--gemma-text-muted);margin-bottom:0.35rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.35rem;">
           <span><strong>已生成的序列</strong> · ${streamStepLabel}</span>
-          ${mtpMode ? `<span class="llm-widget__badge">⚡ 3.2× 推測式加速</span>` : ""}
+          ${mtpMode ? `<span class="llm-widget__badge">⚡ ${mtpDrafts.length} 草稿 MTP · ${mtpSchedule === "heuristic" ? "啟發式" : "固定"}</span>` : ""}
         </div>
         <div style="font-family:var(--md-code-font-family, monospace);font-size:0.95rem;display:flex;flex-wrap:wrap;align-items:center;gap:3px;min-height:1.9rem;">
           <span>${escapeHtml(p.basePrompt)}</span>${generatedTokens
           .map((tok, idx) => {
             const isInspected = idx === clampedStepIdx;
             const displayTok = fmtTok(tok);
-            return `<button type="button" class="token-turn ${idx === justSampledIdx ? "llm-token-fly" : ""}" data-step-idx="${idx}" title="點擊查看步驟 ${idx + 1} 的分布（${escapeHtml(tok)}）" style="margin-left:2px;cursor:pointer;border:${isInspected ? "2px solid var(--gemma-accent)" : "1px solid transparent"};font-family:inherit;font-size:inherit;">${escapeHtml(displayTok)}</button>`;
+            return `<button type="button" class="token-turn ${idx === justSampledIdx ? "llm-token-fly" : ""}" data-step-idx="${idx}" title="點選查看步驟 ${idx + 1} 的分布（${escapeHtml(tok)}）" style="margin-left:2px;cursor:pointer;border:${isInspected ? "2px solid var(--gemma-accent)" : "1px solid transparent"};font-family:inherit;font-size:inherit;">${escapeHtml(displayTok)}</button>`;
           })
           .join("")}${ghostHtml}${!mtpRunning && generatedTokens.length < totalSteps && clampedStepIdx === generatedTokens.length
             ? `<span class="llm-widget__badge" style="margin-left:4px;opacity:0.85;">${scanningRowIdx >= 0 ? "🎲 擲骰中…" : "下一步：步驟 " + (generatedTokens.length + 1)}</span>`
@@ -4608,14 +5215,7 @@
         stepDraft !== stepTarget &&
         (sampledAtStep !== undefined || (mtpPhase === "rejecting" && clampedStepIdx === mtpVerifiedCount));
 
-      while (barRows.length < dist.length) {
-        const entry = createBarRow();
-        barRows.push(entry);
-        barsListEl.appendChild(entry.row);
-      }
-      while (barRows.length > dist.length) {
-        barRows.pop().row.remove();
-      }
+      ensureBarRows(dist.length);
 
       let firstFilteredIdx = -1;
       dist.forEach((item, idx) => {
@@ -4667,7 +5267,9 @@
     };
 
     const renderMtpPanel = (p) => {
-      const n = p.mtpDraft.length;
+      const n = Math.min(mtpDraftLimit, p.mtpDraft.length);
+      const drafts = p.mtpDraft.slice(0, n);
+      const targets = p.mtpTarget.slice(0, n);
       const phaseOrder = { idle: -1, drafting: 0, verifying: 1, accepting: 2, rejecting: 2, done: 3 };
       const cur = phaseOrder[mtpPhase];
       const phases = [`① 草稿 ×${n}`, "② 驗證（目標模型 1 次傳播）", "③ 接受並替換"];
@@ -4678,9 +5280,9 @@
         })
         .join(`<span class="llm-mtp-arrow">→</span>`);
 
-      const chipsHtml = p.mtpDraft
+      const chipsHtml = drafts
         .map((d, idx) => {
-          const targetTok = p.mtpTarget[idx];
+          const targetTok = targets[idx];
           const isMiss = d !== targetTok;
           let cls;
           let innerHtml;
@@ -4707,22 +5309,26 @@
         })
         .join("");
 
-      const acceptedDrafts = p.mtpDraft.filter((d, i) => d === p.mtpTarget[i]).length;
-      const missIdx = p.mtpDraft.findIndex((d, i) => d !== p.mtpTarget[i]);
+      const acceptedDrafts = drafts.filter((d, i) => d === targets[i]).length;
+      const missIdx = drafts.findIndex((d, i) => d !== targets[i]);
       let status;
       if (mtpPhase === "drafting") status = `草稿器正在提出詞元 ${mtpDraftedCount}/${n}…`;
       else if (mtpPhase === "verifying") status = `目標模型以一次平行前向傳播為全部 ${n} 個草稿評分…`;
       else if (mtpPhase === "accepting") status = `已接受 ${mtpVerifiedCount}/${n} — 正在將已驗證的草稿寫入上下文…`;
       else if (mtpPhase === "rejecting")
-        status = `✗ 草稿 #${missIdx + 1}（${p.mtpDraft[missIdx]}）未命中 — 正在改用目標模型的預測（${p.mtpTarget[missIdx]}）…`;
-      else if (mtpPhase === "done")
-        status = `✓ 已接受 ${acceptedDrafts}/${n} 個草稿 · 最後一個草稿（${p.mtpDraft[missIdx]}）未命中 → 已在 1 次傳播內改用目標模型的 ${p.mtpTarget[missIdx]}`;
-      else status = "按「取樣下一個」執行一次推測步驟";
+        status = `✗ 草稿 #${missIdx + 1}（${drafts[missIdx]}）未命中 — 正在改用目標模型的預測（${targets[missIdx]}）…`;
+      else if (mtpPhase === "done") {
+        if (missIdx === -1) {
+          status = `✓ 全部 ${n}/${n} 個草稿在 1 次目標傳遞內接受${mtpSchedule === "heuristic" ? ` · 啟發式排程：下一個 N → ${n + 2}（+2）` : ""}`;
+        } else {
+          status = `✓ 已接受 ${acceptedDrafts}/${n} 個草稿 · 草稿 #${missIdx + 1}（${drafts[missIdx]}）未命中 → 已改用 ${targets[missIdx]}${mtpSchedule === "heuristic" ? ` · 啟發式：下一個 N → ${Math.max(1, n - 1)}（−1）` : ""}`;
+        }
+      } else status = "按「取樣下一個」執行一次推測步驟";
 
-      const drafterBlocks = p.mtpDraft
+      const drafterBlocks = drafts
         .map((_, i) => `<span class="llm-mtp-cost__block llm-mtp-cost__block--mini ${i < mtpDraftedCount ? "llm-mtp-cost__block--lit" : ""}"></span>`)
         .join("");
-      const standardBlocks = p.mtpDraft.map(() => `<span class="llm-mtp-cost__block llm-mtp-cost__block--muted"></span>`).join("");
+      const standardBlocks = drafts.map(() => `<span class="llm-mtp-cost__block llm-mtp-cost__block--muted"></span>`).join("");
       const targetCls = `${cur >= 1 ? "llm-mtp-cost__block--lit" : ""} ${mtpPhase === "verifying" ? "llm-mtp-cost__block--busy" : ""}`;
 
       return `<div class="llm-mtp-panel">
@@ -4745,7 +5351,7 @@
 
     const runMtpAnimation = () => {
       const p = SAMPLING_PROMPTS[promptIdx];
-      const n = p.mtpDraft.length;
+      const n = Math.min(mtpDraftLimit, p.mtpDraft.length);
       if (mtpTimer) {
         clearTimeout(mtpTimer);
         mtpTimer = null;
@@ -4757,6 +5363,7 @@
       mtpDraftedCount = 0;
       mtpVerifiedCount = 0;
       mtpPhase = "drafting";
+      autoGenRunning = true;
       render();
 
       const schedule = (fn, ms) => {
@@ -4775,6 +5382,7 @@
         mtpVerifiedCount += 1;
         stepIdx = Math.min(mtpVerifiedCount - 1, p.steps.length - 1);
         mtpPhase = "done";
+        autoGenRunning = false;
         render();
       };
 
@@ -4796,6 +5404,7 @@
         stepIdx = Math.min(mtpVerifiedCount - 1, p.steps.length - 1);
         if (mtpVerifiedCount >= n) {
           mtpPhase = "done";
+          autoGenRunning = false;
           render();
           return;
         }
@@ -4851,9 +5460,107 @@
       render();
     };
 
+    const stepDiffusionPass = (onDone = null) => {
+      const sc = DIFFUSION_SCENARIOS[promptIdx];
+      const maxPass = sc.passTemps.length;
+      if (diffTimer) {
+        clearTimeout(diffTimer);
+        diffTimer = null;
+      }
+      const nextPass = diffPass >= maxPass ? 1 : diffPass + 1;
+      diffTempOverride = null;
+      diffDenoising = true;
+      render();
+      diffTimer = setTimeout(() => {
+        diffTimer = null;
+        if (!el.isConnected) return;
+        diffDenoising = false;
+        diffPass = nextPass;
+        diffPopPass = nextPass;
+        render();
+        if (onDone) onDone();
+      }, 380);
+    };
+
+    const runDiffusionAnimation = () => {
+      const sc = DIFFUSION_SCENARIOS[promptIdx];
+      const maxPass = sc.passTemps.length;
+      clearTimers();
+      if (diffPass >= maxPass) diffPass = 0;
+      diffTempOverride = null;
+      autoGenRunning = true;
+      render();
+
+      const tick = () => {
+        if (!autoGenRunning || !el.isConnected) {
+          clearTimers();
+          return;
+        }
+        if (diffPass >= maxPass) {
+          autoGenRunning = false;
+          render();
+          return;
+        }
+        stepDiffusionPass(() => {
+          if (!autoGenRunning || !el.isConnected) return;
+          if (diffPass >= maxPass) {
+            autoGenRunning = false;
+            render();
+            return;
+          }
+          autoGenTimer = setTimeout(() => {
+            autoGenTimer = null;
+            tick();
+          }, 720);
+        });
+      };
+
+      autoGenTimer = setTimeout(() => {
+        autoGenTimer = null;
+        tick();
+      }, 260);
+    };
+
+    const runStandardAutoGen = () => {
+      clearTimers();
+      stepIdx = 0;
+      generatedTokens = [];
+      autoGenRunning = true;
+      const runAutoStep = () => {
+        if (!autoGenRunning || !el.isConnected) {
+          clearTimers();
+          return;
+        }
+        const p = SAMPLING_PROMPTS[promptIdx];
+        if (generatedTokens.length >= p.steps.length) {
+          autoGenRunning = false;
+          render();
+          return;
+        }
+        sampleNext(true, () => {
+          if (!autoGenRunning || !el.isConnected) return;
+          const curP = SAMPLING_PROMPTS[promptIdx];
+          if (generatedTokens.length >= curP.steps.length) {
+            autoGenRunning = false;
+            render();
+            return;
+          }
+          autoGenTimer = setTimeout(() => {
+            autoGenTimer = null;
+            runAutoStep();
+          }, 380);
+        });
+      };
+      runAutoStep();
+    };
+
     const sampleNext = (withSweep = false, onComplete = null) => {
-      if (mtpMode) {
+      if (decodingMode === "mtp") {
         runMtpAnimation();
+        return;
+      }
+      if (decodingMode === "diffusion") {
+        stepDiffusionPass(onComplete);
         return;
       }
       if (sweepTimer) {
@@ -4907,6 +5614,24 @@
       topP = Number(toppInput.value);
       render();
     });
+    mtpDraftsInput.addEventListener("input", () => {
+      clearTimers();
+      mtpDraftLimit = Number(mtpDraftsInput.value);
+      runMtpAnimation();
+    });
+    mtpTempInput.addEventListener("input", () => {
+      temp = Number(mtpTempInput.value);
+      tempInput.value = mtpTempInput.value;
+      render();
+    });
+    diffTempInput.addEventListener("input", () => {
+      diffTempOverride = Number(diffTempInput.value);
+      render();
+    });
+    diffBoundInput.addEventListener("input", () => {
+      diffEntropyBound = Number(diffBoundInput.value);
+      render();
+    });
 
     el.addEventListener("click", (e) => {
       const pBtn = e.target.closest("[data-prompt]");
@@ -4916,6 +5641,29 @@
         stepIdx = 0;
         generatedTokens = [];
         resetMtp();
+        diffPass = 0;
+        diffSlotIdx = 0;
+        diffTempOverride = null;
+        render();
+        return;
+      }
+      const mtpSchedBtn = e.target.closest("[data-mtp-schedule]");
+      if (mtpSchedBtn) {
+        mtpSchedule = mtpSchedBtn.dataset.mtpSchedule;
+        render();
+        return;
+      }
+      const diffSlotBtn = e.target.closest("[data-diff-slot]");
+      if (diffSlotBtn) {
+        diffSlotIdx = Number(diffSlotBtn.dataset.diffSlot);
+        render();
+        return;
+      }
+      const diffPassBtn = e.target.closest("[data-diff-pass]");
+      if (diffPassBtn) {
+        clearTimers();
+        diffPass = Number(diffPassBtn.dataset.diffPass);
+        diffTempOverride = null;
         render();
         return;
       }
@@ -4930,14 +5678,19 @@
         }
         return;
       }
-      const mtpSegBtn = e.target.closest("[data-mtp-mode]");
-      if (mtpSegBtn) {
-        const nextMtp = mtpSegBtn.dataset.mtpMode === "on";
-        if (nextMtp !== mtpMode) {
+      const modeBtn = e.target.closest("[data-decoding-mode]");
+      if (modeBtn) {
+        const nextMode = modeBtn.dataset.decodingMode;
+        if (nextMode && nextMode !== decodingMode) {
           clearTimers();
-          mtpMode = nextMtp;
-          if (mtpMode) runMtpAnimation();
-          else render();
+          decodingMode = nextMode;
+          if (decodingMode === "mtp") runMtpAnimation();
+          else if (decodingMode === "diffusion") {
+            diffPass = 0;
+            diffSlotIdx = 0;
+            diffTempOverride = null;
+            runDiffusionAnimation();
+          } else runStandardAutoGen();
         }
         return;
       }
@@ -4956,46 +5709,40 @@
           return;
         }
         clearTimers();
-        if (mtpMode) {
+        if (decodingMode === "mtp") {
           runMtpAnimation();
           return;
         }
-        stepIdx = 0;
-        generatedTokens = [];
-        autoGenRunning = true;
-        const runAutoStep = () => {
-          if (!autoGenRunning || !el.isConnected) {
-            clearTimers();
-            return;
-          }
-          const p = SAMPLING_PROMPTS[promptIdx];
-          if (generatedTokens.length >= p.steps.length) {
-            autoGenRunning = false;
-            render();
-            return;
-          }
-          sampleNext(true, () => {
-            if (!autoGenRunning || !el.isConnected) return;
-            const curP = SAMPLING_PROMPTS[promptIdx];
-            if (generatedTokens.length >= curP.steps.length) {
-              autoGenRunning = false;
-              render();
-              return;
-            }
-            autoGenTimer = setTimeout(() => {
-              autoGenTimer = null;
-              runAutoStep();
-            }, 380);
-          });
-        };
-        runAutoStep();
+        if (decodingMode === "diffusion") {
+          runDiffusionAnimation();
+          return;
+        }
+        runStandardAutoGen();
       } else if (act === "reset-prompt") {
         clearTimers();
         stepIdx = 0;
         generatedTokens = [];
         resetMtp();
+        diffPass = 0;
+        diffTempOverride = null;
         render();
       } else if (act === "reset-defaults") {
+        if (decodingMode === "diffusion") {
+          diffEntropyBound = 0.10;
+          diffTempOverride = null;
+          diffBoundInput.value = "0.10";
+          render();
+          return;
+        }
+        if (decodingMode === "mtp") {
+          clearTimers();
+          mtpDraftLimit = 4;
+          mtpSchedule = "constant";
+          temp = 1.0;
+          tempInput.value = "1.0";
+          runMtpAnimation();
+          return;
+        }
         temp = 1.0;
         topK = 64;
         topP = 0.95;
@@ -5003,11 +5750,6 @@
         topkInput.value = "64";
         toppInput.value = "0.95";
         render();
-      } else if (act === "toggle-mtp") {
-        clearTimers();
-        mtpMode = !mtpMode;
-        if (mtpMode) runMtpAnimation();
-        else render();
       }
     });
 
@@ -5556,12 +6298,24 @@
           <button type="button" class="llm-action-btn" data-overview-auto style="border-radius:var(--gemma-radius-pill);"></button>
         </div>
         <svg class="llm-overview-pipe__svg" viewBox="0 0 656 122" data-role="ov-svg" aria-label="Gemma 4 五階段 LLM 管線流程圖"></svg>
-        <div class="llm-overview-pipe__trace" data-role="ov-trace"></div>
+        <div class="llm-overview-pipe__trace" data-role="ov-trace">
+          ${OVERVIEW_PIPELINE_STAGES.map(
+            (st, idx) => `
+              <div class="llm-overview-pipe__trace-item${idx === 0 ? " is-active" : ""}" data-ov-trace-item="${idx}"${idx === 0 ? "" : ' aria-hidden="true"'}>
+                <div class="llm-overview-pipe__trace-body">
+                  <strong style="color:var(--md-default-fg-color);margin-right:0.35rem;">${escapeHtml(st.traceLabel)}:</strong>${st.traceHtml}
+                </div>
+                <button type="button" class="llm-overview-pipe__jump" data-llm-step="${st.stepId}"${idx === 0 ? "" : ' tabindex="-1"'}>${escapeHtml(st.cta)}</button>
+              </div>
+            `
+          ).join("")}
+        </div>
       </div>
     `;
 
     const svgEl = el.querySelector('[data-role="ov-svg"]');
     const traceEl = el.querySelector('[data-role="ov-trace"]');
+    const traceItems = [...traceEl.querySelectorAll("[data-ov-trace-item]")];
     const autoBtn = el.querySelector("[data-overview-auto]");
 
     const boxW = 112;
@@ -5757,13 +6511,17 @@
 
       svgEl.innerHTML = `${connectorsSvg}${feedbackLoopSvg}${nodesSvg}${orbSvg}`;
 
-      const cur = OVERVIEW_PIPELINE_STAGES[activeIdx];
-      traceEl.innerHTML = `
-        <div class="llm-overview-pipe__trace-body">
-          <strong style="color:var(--md-default-fg-color);margin-right:0.35rem;">${escapeHtml(cur.traceLabel)}:</strong>${cur.traceHtml}
-        </div>
-        <button type="button" class="llm-overview-pipe__jump" data-llm-step="${cur.stepId}">${escapeHtml(cur.cta)}</button>
-      `;
+      for (const item of traceItems) {
+        const isAct = Number(item.dataset.ovTraceItem) === activeIdx;
+        item.classList.toggle("is-active", isAct);
+        if (isAct) item.removeAttribute("aria-hidden");
+        else item.setAttribute("aria-hidden", "true");
+        const jumpBtn = item.querySelector(".llm-overview-pipe__jump");
+        if (jumpBtn) {
+          if (isAct) jumpBtn.removeAttribute("tabindex");
+          else jumpBtn.setAttribute("tabindex", "-1");
+        }
+      }
     };
 
     let lastClickedStage = -1;
