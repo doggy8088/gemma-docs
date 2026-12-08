@@ -30,25 +30,25 @@
   const TECHNIQUES = {
     full: {
       speed: 1.0,
-      caption: "All layers and tied embeddings train in place.",
+      caption: "所有層與綁定的嵌入都就地訓練。",
     },
     lora: {
       speed: 1.25,
-      caption: "Base weights stay frozen; only B\u00b7A adapters train.",
-      captionEmbed: "Base stays frozen; B\u00b7A adapters + embeddings train.",
+      caption: "基礎權重維持凍結；只有 B\u00b7A 適配器參與訓練。",
+      captionEmbed: "基礎模型維持凍結；B\u00b7A 適配器 + 嵌入參與訓練。",
     },
     qlora: {
       speed: 0.85,
-      caption: "4-bit NF4 base; 16-bit B\u00b7A adapters train.",
-      captionEmbed: "4-bit NF4 base; 16-bit B\u00b7A + embeddings train.",
+      caption: "4 位元 NF4 基礎模型；16 位元 B\u00b7A 適配器參與訓練。",
+      captionEmbed: "4 位元 NF4 基礎模型；16 位元 B\u00b7A + 嵌入參與訓練。",
     },
     dpo: {
       speed: 0.45,
-      caption: "4-bit QLoRA policy trains; disabled adapters act as reference.",
+      caption: "4 位元 QLoRA 策略參與訓練；停用的適配器充當參考模型。",
     },
     grpo: {
       speed: 0.25,
-      caption: "4-bit QLoRA policy samples G rollouts; no critic model.",
+      caption: "4 位元 QLoRA 策略取樣 G 次 rollout；沒有 critic 模型。",
     },
   };
 
@@ -133,8 +133,8 @@
       // model-data.js did not load. Keep the lab usable with a clearly labelled nominal model.
       sizes.push({
         id: "nominal",
-        name: "5B (nominal)",
-        fullName: "Nominal 5B model",
+        name: "5B（名義值）",
+        fullName: "名義 5B 模型",
         parameters: "",
         context: "",
         architecture: "",
@@ -243,17 +243,17 @@
     // GRPO step time is dominated by sampling G completions autoregressively per prompt.
     const baseSpeed = t === "grpo" ? 1.0 / (2.0 + 0.5 * (s.generations || 4)) : TECHNIQUES[t].speed;
     const speed = baseSpeed * (s.ckpt ? 1.0 : 1.3);
-    const speedNote = t === "full" && s.ckpt ? "baseline (ckpt on)" : "vs. full (ckpt on)";
+    const speedNote = t === "full" && s.ckpt ? "基準（檢查點開啟）" : "相對完整微調（檢查點開啟）";
 
     let artifact;
     let artifactNote;
     if (t === "full") {
       artifact = size.weightsGB;
-      artifactNote = "full checkpoint";
+      artifactNote = "完整檢查點";
     } else {
       artifact = (trainable * 2) / GIB;
-      if (embedTrain) artifactNote = "adapter + embeddings";
-      else artifactNote = "adapter only";
+      if (embedTrain) artifactNote = "適配器 + 嵌入";
+      else artifactNote = "僅適配器";
     }
 
     return {
@@ -311,10 +311,10 @@
 
     // Loss, head, embeddings, dataset.
     d.lossBox = svg("rect", { x: 184, y: 6, width: 168, height: 24, rx: 6, class: "lab-dg__box lab-dg__box--loss" }, el);
-    d.lossText = svg("text", { x: 268, y: 22, class: "lab-dg__label lab-dg__label--strong", "text-anchor": "middle", text: "cross-entropy loss" }, el);
+    d.lossText = svg("text", { x: 268, y: 22, class: "lab-dg__label lab-dg__label--strong", "text-anchor": "middle", text: "交叉熵損失" }, el);
     d.head = svg("rect", { x: SX, y: 44, width: BASE_RIGHT - SX, height: 26, rx: 5, class: "lab-dg__box" }, el);
-    svg("text", { x: SX + 8, y: 61, class: "lab-dg__label", text: "lm_head \u00b7 tied output projection" }, el);
-    d.headTieText = svg("text", { x: BASE_RIGHT + 6, y: 60, class: "lab-dg__label lab-dg__label--accent", text: "\u2195 tied" }, el);
+    svg("text", { x: SX + 8, y: 61, class: "lab-dg__label", text: "lm_head \u00b7 綁定輸出投影" }, el);
+    d.headTieText = svg("text", { x: BASE_RIGHT + 6, y: 60, class: "lab-dg__label lab-dg__label--accent", text: "\u2195 綁定" }, el);
 
     d.actGroup = svg("g", { class: "lab-dg__acts" }, el);
     d.ckptGroup = svg("g", { class: "lab-dg__ckpts" }, el);
@@ -325,7 +325,7 @@
       svg("line", { x1: SX + BASE_W, y1: y + 15, x2: MX, y2: y + 15, class: "lab-dg__spine" }, el);
       b.attn = svg("rect", { x: SX, y, width: BASE_W, height: BH, rx: 5, class: "lab-dg__box" }, el);
       b.mlp = svg("rect", { x: MX, y, width: BASE_W, height: BH, rx: 5, class: "lab-dg__box" }, el);
-      svg("text", { x: SX + 8, y: y + 19, class: "lab-dg__label", text: "attention" }, el);
+      svg("text", { x: SX + 8, y: y + 19, class: "lab-dg__label", text: "注意力" }, el);
       b.mlpText = svg("text", { x: MX + 8, y: y + 19, class: "lab-dg__label", text: "MLP" }, el);
 
       // Cached activation buffer per layer (shown when gradient checkpointing is OFF).
@@ -360,20 +360,20 @@
     svg("text", { x: 112, y: 224, class: "lab-dg__label lab-dg__label--muted", "text-anchor": "middle", text: "\u00d7L" }, el);
 
     d.embed = svg("rect", { x: SX, y: 282, width: BASE_RIGHT - SX, height: 26, rx: 5, class: "lab-dg__box" }, el);
-    d.embedText = svg("text", { x: SX + 8, y: 299, class: "lab-dg__label", text: "embeddings \u00b7 d" }, el);
+    d.embedText = svg("text", { x: SX + 8, y: 299, class: "lab-dg__label", text: "嵌入 \u00b7 d" }, el);
     d.embedChip = svg("rect", { x: BASE_RIGHT + 6, y: 285, width: 36, height: 20, rx: 3, class: "lab-dg__chip lab-dg__chip--full" }, el);
-    d.embedChipText = svg("text", { x: BASE_RIGHT + 24, y: 298, class: "lab-dg__chiptext", "text-anchor": "middle", text: "+tied" }, el);
+    d.embedChipText = svg("text", { x: BASE_RIGHT + 24, y: 298, class: "lab-dg__chiptext", "text-anchor": "middle", text: "+綁定" }, el);
 
     svg("rect", { x: 6, y: 278, width: 96, height: 34, rx: 6, class: "lab-dg__box lab-dg__box--data" }, el);
-    d.dataText = svg("text", { x: 54, y: 292, class: "lab-dg__label lab-dg__label--strong", "text-anchor": "middle", text: "dataset" }, el);
-    d.dataSub = svg("text", { x: 54, y: 305, class: "lab-dg__label lab-dg__label--muted", "text-anchor": "middle", text: "prompt / reply" }, el);
+    d.dataText = svg("text", { x: 54, y: 292, class: "lab-dg__label lab-dg__label--strong", "text-anchor": "middle", text: "資料集" }, el);
+    d.dataSub = svg("text", { x: 54, y: 305, class: "lab-dg__label lab-dg__label--muted", "text-anchor": "middle", text: "提示 / 回覆" }, el);
     svg("line", { x1: 102, y1: 295, x2: SX - 2, y2: 295, class: "lab-dg__flow lab-dg__flow--fwd", "marker-end": "url(#lab-arrow-fwd)" }, el);
 
     // Group rollout & reward scoring (GRPO).
     d.grpo = svg("g", { class: "lab-dg__grpo" }, el);
     svg("path", { d: "M 346 57 H 434", class: "lab-dg__flow lab-dg__flow--fwd", "marker-end": "url(#lab-arrow-fwd)" }, d.grpo);
     svg("rect", { x: 436, y: 44, width: 106, height: 22, rx: 5, class: "lab-dg__box lab-dg__box--data" }, d.grpo);
-    d.grpoTitle = svg("text", { x: 489, y: 59, class: "lab-dg__label lab-dg__label--strong", "text-anchor": "middle", text: "sample G = 4" }, d.grpo);
+    d.grpoTitle = svg("text", { x: 489, y: 59, class: "lab-dg__label lab-dg__label--strong", "text-anchor": "middle", text: "取樣 G = 4" }, d.grpo);
     d.grpoBars = [];
     const barSamples = [
       [68, "+0.9", true],
@@ -397,17 +397,17 @@
     svg("text", { x: 489, y: 236, class: "lab-dg__label lab-dg__label--strong", "text-anchor": "middle", text: "reward_funcs" }, d.grpo);
     svg("text", { x: 489, y: 249, class: "lab-dg__label lab-dg__label--muted", "text-anchor": "middle", text: "A_i = (r_i - \u03bc) / \u03c3" }, d.grpo);
     svg("path", { d: "M 542 239 H 554 V 18 H 352", class: "lab-dg__flow lab-dg__flow--fwd", "marker-end": "url(#lab-arrow-fwd)" }, d.grpo);
-    svg("text", { x: 434, y: 14, class: "lab-dg__label lab-dg__label--accent", "text-anchor": "middle", text: "advantages" }, d.grpo);
+    svg("text", { x: 434, y: 14, class: "lab-dg__label lab-dg__label--accent", "text-anchor": "middle", text: "優勢" }, d.grpo);
     svg("rect", { x: 436, y: 270, width: 106, height: 28, rx: 5, class: "lab-dg__box lab-dg__box--ghost" }, d.grpo);
-    svg("text", { x: 489, y: 287, class: "lab-dg__label lab-dg__label--muted", "text-anchor": "middle", text: "ref \u00b7 adapters off" }, d.grpo);
-    svg("text", { x: 489, y: 314, class: "lab-dg__label lab-dg__label--muted", "text-anchor": "middle", text: "no critic network" }, d.grpo);
+    svg("text", { x: 489, y: 287, class: "lab-dg__label lab-dg__label--muted", "text-anchor": "middle", text: "參考 \u00b7 適配器關閉" }, d.grpo);
+    svg("text", { x: 489, y: 314, class: "lab-dg__label lab-dg__label--muted", "text-anchor": "middle", text: "無 critic 網路" }, d.grpo);
 
     // Forward and backward flows.
     svg("path", { d: "M 168 295 H 126 V 18 H 182", class: "lab-dg__flow lab-dg__flow--fwd", "marker-end": "url(#lab-arrow-fwd)" }, el);
-    svg("text", { x: 112, y: 152, class: "lab-dg__label lab-dg__label--muted lab-dg__label--vert", transform: "rotate(-90 112 152)", "text-anchor": "middle", text: "forward" }, el);
+    svg("text", { x: 112, y: 152, class: "lab-dg__label lab-dg__label--muted lab-dg__label--vert", transform: "rotate(-90 112 152)", "text-anchor": "middle", text: "前向傳播" }, el);
     d.bwd = svg("path", { d: "", class: "lab-dg__flow lab-dg__flow--bwd" }, el);
     d.bwdArrows = svg("g", { class: "lab-dg__bwd-arrows" }, el);
-    svg("text", { x: GRAD_X + 14, y: 152, class: "lab-dg__label lab-dg__label--accent lab-dg__label--vert", transform: `rotate(90 ${GRAD_X + 14} 152)`, "text-anchor": "middle", text: "gradient" }, el);
+    svg("text", { x: GRAD_X + 14, y: 152, class: "lab-dg__label lab-dg__label--accent lab-dg__label--vert", transform: `rotate(90 ${GRAD_X + 14} 152)`, "text-anchor": "middle", text: "梯度" }, el);
 
     // Reference model (DPO).
     d.ref = svg("g", { class: "lab-dg__ref" }, el);
@@ -416,22 +416,22 @@
     }
     svg("rect", { x: 438, y: 44, width: 110, height: 26, rx: 5, class: "lab-dg__box lab-dg__box--ghost" }, d.ref);
     svg("rect", { x: 438, y: 282, width: 110, height: 26, rx: 5, class: "lab-dg__box lab-dg__box--ghost" }, d.ref);
-    svg("text", { x: 493, y: 326, class: "lab-dg__label lab-dg__label--muted", "text-anchor": "middle", text: "reference \u00b7 adapters off" }, d.ref);
+    svg("text", { x: 493, y: 326, class: "lab-dg__label lab-dg__label--muted", "text-anchor": "middle", text: "參考 \u00b7 適配器關閉" }, d.ref);
     svg("path", { d: "M493 44 V 18 H 352", class: "lab-dg__flow lab-dg__flow--ghost", "marker-end": "url(#lab-arrow-fwd)" }, d.ref);
-    svg("text", { x: 428, y: 14, class: "lab-dg__label lab-dg__label--muted", "text-anchor": "middle", text: "log-probs" }, d.ref);
+    svg("text", { x: 428, y: 14, class: "lab-dg__label lab-dg__label--muted", "text-anchor": "middle", text: "對數機率" }, d.ref);
 
     // Legend.
     const legend = svg("g", { class: "lab-dg__legend" }, el);
-    const items = [["trainable", "trainable", 76], ["frozen", "frozen", 158], ["quant", "4-bit NF4", 228]];
+    const items = [["trainable", "可訓練", 76], ["frozen", "凍結", 158], ["quant", "4 位元 NF4", 228]];
     items.forEach(([state, label, x]) => {
       svg("rect", { x, y: 346, width: 18, height: 12, rx: 3, class: "lab-dg__box", "data-state": state }, legend);
       svg("text", { x: x + 23, y: 356, class: "lab-dg__label lab-dg__label--muted", text: label }, legend);
     });
     d.ckptLegendDot = svg("circle", { cx: 325, cy: 352, r: 3.5, class: "lab-dg__ckpt-dot" }, legend);
     d.ckptLegendBox = svg("rect", { x: 318, y: 346, width: 14, height: 12, rx: 2.5, class: "lab-dg__act-box" }, legend);
-    d.ckptLegendText = svg("text", { x: 337, y: 356, class: "lab-dg__label lab-dg__label--muted", text: "ckpt recompute" }, legend);
+    d.ckptLegendText = svg("text", { x: 337, y: 356, class: "lab-dg__label lab-dg__label--muted", text: "檢查點重算" }, legend);
     svg("line", { x1: 454, y1: 352, x2: 480, y2: 352, class: "lab-dg__flow lab-dg__flow--bwd" }, legend);
-    svg("text", { x: 486, y: 356, class: "lab-dg__label lab-dg__label--muted", text: "gradient" }, legend);
+    svg("text", { x: 486, y: 356, class: "lab-dg__label lab-dg__label--muted", text: "梯度" }, legend);
 
     d.geo = { SX, MX, BASE_W, BASE_RIGHT, GRAD_X, BH, Y0, PITCH, N };
     return d;
@@ -447,7 +447,7 @@
     const moeExperts = isMoe && s.moeExperts;
     // BitsAndBytes skips 3D Gemma4TextExperts tensors, so MoE experts stay in 16-bit under QLoRA.
     const mlpState = isMoe && isQuant ? "frozen" : base;
-    const mlpLabel = isMoe ? (t === "full" || moeExperts ? "MoE 8/128" : "1 shared") : "MLP";
+    const mlpLabel = isMoe ? (t === "full" || moeExperts ? "MoE 8/128" : "1 個共享") : "MLP";
     const edges = t === "full" ? "trainable" : "frozen";
     const embedSaved = (t === "lora" || t === "qlora") && s.embed;
     const chipW = Math.round(22 + 14 * (s.rank / 128));
@@ -473,7 +473,7 @@
     }
     d.head.setAttribute("data-state", edges);
     d.embed.setAttribute("data-state", edges);
-    d.embedText.textContent = `embeddings \u00b7 ${Math.round(s.size.vocab / 1000)}K \u00d7 ${s.size.hidden}`;
+    d.embedText.textContent = `嵌入 \u00b7 ${Math.round(s.size.vocab / 1000)}K \u00d7 ${s.size.hidden}`;
     for (const node of [d.headTieText, d.embedChip, d.embedChipText]) {
       node.style.display = embedSaved ? "" : "none";
     }
@@ -483,19 +483,19 @@
     d.ckptGroup.style.display = s.ckpt ? "" : "none";
     d.ckptLegendDot.style.display = s.ckpt ? "" : "none";
     d.ckptLegendBox.style.display = s.ckpt ? "none" : "";
-    d.ckptLegendText.textContent = s.ckpt ? "ckpt recompute" : "cached activations";
+    d.ckptLegendText.textContent = s.ckpt ? "檢查點重算" : "快取啟用值";
 
     d.ref.style.display = t === "dpo" ? "" : "none";
     d.grpo.style.display = t === "grpo" ? "" : "none";
     const gens = s.generations || 4;
-    d.grpoTitle.textContent = `sample G = ${gens}`;
+    d.grpoTitle.textContent = `取樣 G = ${gens}`;
     d.grpoBars.forEach((bar, i) => (bar.style.display = i < gens ? "" : "none"));
     d.lossText.textContent =
-      t === "dpo" ? "DPO loss \u00b7 log-ratio margin"
-        : t === "grpo" ? "GRPO \u00b7 group advantage"
-          : "cross-entropy loss";
-    d.dataText.textContent = t === "dpo" ? "pairs" : t === "grpo" ? "prompts" : "dataset";
-    d.dataSub.textContent = t === "dpo" ? "chosen / rejected" : t === "grpo" ? "no target" : "prompt / reply";
+      t === "dpo" ? "DPO 損失 \u00b7 對數比邊際"
+        : t === "grpo" ? "GRPO \u00b7 群組優勢"
+          : "交叉熵損失";
+    d.dataText.textContent = t === "dpo" ? "配對" : t === "grpo" ? "提示" : "資料集";
+    d.dataSub.textContent = t === "dpo" ? "選中 / 拒絕" : t === "grpo" ? "無目標" : "提示 / 回覆";
 
     // Build the backward gradient trunk and branch arrows into every trainable module.
     const trunk = [`M352 18 H ${GRAD_X}`];
@@ -531,20 +531,20 @@
     const r = s.rank;
     switch (s.technique) {
       case "full":
-        return { a: { start: 2.6, floor: 0.28, k: 4.6, noise: 0.025 }, b: { start: 2.6, floor: 0.9, k: 3.4, bend: 1.1 }, labels: ["train loss", "eval loss"], note: "eval loss turns up: memorising" };
+        return { a: { start: 2.6, floor: 0.28, k: 4.6, noise: 0.025 }, b: { start: 2.6, floor: 0.9, k: 3.4, bend: 1.1 }, labels: ["訓練損失", "評估損失"], note: "評估損失回升：正在死背" };
       case "lora":
-        return { a: { start: 2.6, floor: clamp(0.52 - 0.06 * Math.log2(r / 16), 0.34, 0.7), k: 3.4, noise: 0.025 }, b: { start: 2.6, floor: 0.84, k: 3.0, bend: 0.3 }, labels: ["train loss", "eval loss"], note: "rank up, floor down, diminishing returns" };
+        return { a: { start: 2.6, floor: clamp(0.52 - 0.06 * Math.log2(r / 16), 0.34, 0.7), k: 3.4, noise: 0.025 }, b: { start: 2.6, floor: 0.84, k: 3.0, bend: 0.3 }, labels: ["訓練損失", "評估損失"], note: "秩愈高、下限愈低，邊際效益遞減" };
       case "qlora":
-        return { a: { start: 2.6, floor: clamp(0.55 - 0.06 * Math.log2(r / 16), 0.36, 0.72), k: 3.2, noise: 0.04 }, b: { start: 2.6, floor: 0.87, k: 2.9, bend: 0.3 }, labels: ["train loss", "eval loss"], note: "noisier than LoRA, same shape" };
+        return { a: { start: 2.6, floor: clamp(0.55 - 0.06 * Math.log2(r / 16), 0.36, 0.72), k: 3.2, noise: 0.04 }, b: { start: 2.6, floor: 0.87, k: 2.9, bend: 0.3 }, labels: ["訓練損失", "評估損失"], note: "比 LoRA 更吵，形狀相同" };
       case "dpo":
-        return { a: { start: 0.693, floor: 0.11, k: 3.8, noise: 0.02 }, b: { start: 0, floor: 2.4, k: 3.2, rising: true }, labels: ["DPO loss", "reward margin"], note: "margin keeps rising after loss flattens" };
+        return { a: { start: 0.693, floor: 0.11, k: 3.8, noise: 0.02 }, b: { start: 0, floor: 2.4, k: 3.2, rising: true }, labels: ["DPO 損失", "獎勵邊際"], note: "損失趨平後，邊際仍持續上升" };
       default: {
         const gBoost = Math.log2((s.generations || 4) / 2);
         return {
           a: { start: 0.25, floor: clamp(1.8 + 0.25 * gBoost, 1.8, 2.35), k: 2.3 + 0.35 * gBoost, noise: clamp(0.1 - 0.02 * gBoost, 0.05, 0.11), rising: true },
           b: { start: 0.85, floor: 0.28, k: 2.4, noise: 0.045 },
-          labels: ["mean reward", "reward std"],
-          note: "larger G sharpens baseline; reward climbs",
+          labels: ["平均獎勵", "獎勵標準差"],
+          note: "G 愈大，基準愈精確；獎勵攀升",
         };
       }
     }
@@ -564,7 +564,7 @@
       svg("line", { x1: 28, y1: y, x2: 310, y2: y, class: "lab-loss__grid" }, el);
       svg("text", { x: 22, y: y + 3, class: "lab-loss__tick", "text-anchor": "end", text: String(i) }, el);
     }
-    svg("text", { x: 310, y: 124, class: "lab-loss__tick", "text-anchor": "end", text: "training steps \u2192" }, el);
+    svg("text", { x: 310, y: 124, class: "lab-loss__tick", "text-anchor": "end", text: "訓練步數 \u2192" }, el);
     const a = svg("polyline", { points: "", class: "lab-loss__line lab-loss__line--a" }, el);
     const b = svg("polyline", { points: "", class: "lab-loss__line lab-loss__line--b" }, el);
     const dot = svg("circle", { cx: 0, cy: 0, r: 3, class: "lab-loss__dot" }, el);
@@ -597,9 +597,9 @@
     chart.dot.setAttribute("cx", toX(n).toFixed(1));
     chart.dot.setAttribute("cy", toY(sampleCurve(c.a, n / STEPS, n)).toFixed(1));
     chart.la.textContent = `\u2014 ${c.labels[0]}`;
-    chart.lb.textContent = oom ? "\u2715 CUDA out of memory" : `\u2014 ${c.labels[1]}`;
+    chart.lb.textContent = oom ? "\u2715 CUDA 記憶體不足" : `\u2014 ${c.labels[1]}`;
     chart.note.textContent = progress >= 1
-      ? (oom ? `OOM: ~${fmtGB(est.total)} needed > ${s.gpu} GB GPU` : c.note)
+      ? (oom ? `OOM：需要約 ${fmtGB(est.total)} > ${s.gpu} GB GPU` : c.note)
       : "";
   }
 
@@ -626,23 +626,23 @@
       docId === "full" || ((docId === "lora" || docId === "qlora") && Boolean(s.embed));
     if (opt === "adamw_torch_8bit") {
       return docId === "full"
-        ? "# TorchAO 8-bit AdamW (quantizes PLE tables too)"
-        : "# TorchAO 8-bit AdamW (2 B/param across all layers)";
+        ? "# TorchAO 8 位元 AdamW（連 PLE 表一併量化）"
+        : "# TorchAO 8 位元 AdamW（所有層每參數 2 B）";
     }
     if (opt === "paged_adamw_8bit" || opt === "adamw_bnb_8bit") {
       if (embedTrain) {
         return hasPle && docId === "full"
-          ? "# WARNING: bnb keeps nn.Embedding/PLE in fp32 (OOM risk)"
-          : "# WARNING: bnb keeps trainable embeddings in fp32";
+          ? "# 警告：bnb 將 nn.Embedding/PLE 保持在 fp32（OOM 風險）"
+          : "# 警告：bnb 將可訓練嵌入保持在 fp32";
       }
       return opt === "paged_adamw_8bit"
-        ? "# 8-bit paged AdamW (safe while embeddings stay frozen)"
-        : "# 8-bit AdamW for adapter states";
+        ? "# 8 位元分頁 AdamW（嵌入維持凍結時安全）"
+        : "# 適配器狀態用 8 位元 AdamW";
     }
     if (opt === "adamw_torch_fused_fp32") {
-      return "# 8 B/param fp32 AdamW states (12 B/param total)";
+      return "# fp32 AdamW 狀態每參數 8 B（合計每參數 12 B）";
     }
-    return "# pure-bf16 moments (4 B/param); risks precision drift";
+    return "# 純 bf16 動量（每參數 4 B）；有精度漂移風險";
   }
 
   function tok(cls, text) {
@@ -672,7 +672,7 @@
     l0.id = `__span-lab-${docId}-embed-ple`;
     l0.append(
       "    ",
-      tok("c1", "# WARNING: on E2B/E4B do not resize vocab or unfreeze PLE; prefer trainable_token_indices on <unused*>"),
+      tok("c1", "# 警告：在 E2B/E4B 上不要調整詞彙表大小或解凍 PLE；優先對 <unused*> 使用 trainable_token_indices"),
       "\n",
     );
 
@@ -700,7 +700,7 @@
       tok("kc", "True"),
       tok("p", ","),
       "               ",
-      tok("c1", "# keep tied input/output embeddings shared"),
+      tok("c1", "# 讓綁定的輸入/輸出嵌入保持共享"),
       "\n",
     );
     return { pleWarnLine: l0, lines: [l1, l2] };
@@ -827,7 +827,7 @@
             if (
               docId === "qlora" &&
               trimmed.startsWith("#") &&
-              /For custom tokens|On 12B|modules_to_save|trainable_token_indices/.test(trimmed)
+              /For custom tokens|On 12B|modules_to_save|trainable_token_indices|自訂詞元/.test(trimmed)
             ) {
               commentLines.push(cur);
             }
@@ -903,8 +903,8 @@
             break;
           case "num_generations":
             nextVal = String(s.generations);
-            if (b.meta && /completions scored per prompt/.test(b.meta.origComment)) {
-              nextComment = `# ${s.generations} candidate completions scored per prompt`;
+            if (b.meta && /completions scored per prompt|每個提示評分/.test(b.meta.origComment)) {
+              nextComment = `# 每個提示評分 ${s.generations} 個候選完成`;
             }
             break;
           case "per_device_train_batch_size":
@@ -912,19 +912,19 @@
             break;
           case "gradient_accumulation_steps":
             nextVal = String(accum);
-            if (b.meta && /effective batch/.test(b.meta.origComment)) {
+            if (b.meta && /effective batch|有效批次/.test(b.meta.origComment)) {
               nextComment =
                 accum > 1
-                  ? `# effective batch of ${s.batch * accum} without the memory`
-                  : `# effective batch of ${s.batch} (no accumulation needed)`;
+                  ? `# 有效批次 ${s.batch * accum}，不佔額外記憶體`
+                  : `# 有效批次 ${s.batch}（不需累積）`;
             }
             break;
           case "gradient_checkpointing":
             nextVal = ckptStr;
-            if (b.meta && /recompute activations/.test(b.meta.origComment)) {
+            if (b.meta && /recompute activations|重新計算啟用值/.test(b.meta.origComment)) {
               nextComment = s.ckpt
-                ? "# recompute activations instead of storing them"
-                : "# cache activations in VRAM for faster backward";
+                ? "# 重算啟用值而非儲存"
+                : "# 將啟用值快取在 VRAM，加快反向傳播";
             }
             break;
           case "optim": {
@@ -1043,15 +1043,15 @@
         }
         if ((pb.docId === "lora" || pb.docId === "qlora") && wantEmbed) {
           const pleComment = wantPleWarn
-            ? "    # WARNING: on E2B/E4B do not resize vocab or unfreeze PLE; prefer trainable_token_indices on <unused*>\n"
+            ? "    # 警告：在 E2B/E4B 上不要調整詞彙表大小或解凍 PLE；優先對 <unused*> 使用 trainable_token_indices\n"
             : "";
           const embedSnippet =
             pleComment +
             '    modules_to_save=["embed_tokens", "lm_head"],\n' +
-            "    ensure_weight_tying=True,               # keep tied input/output embeddings shared\n";
+            "    ensure_weight_tying=True,               # 讓綁定的輸入/輸出嵌入保持共享\n";
           if (pb.docId === "qlora") {
             text = text.replace(
-              /^[ \t]*# For custom tokens[^\n]*\n[ \t]*# On 12B[^\n]*\n/m,
+              /^[ \t]*# (?:For custom tokens|自訂詞元)[^\n]*\n[ \t]*# (?:On 12B|12B)[^\n]*\n/m,
               embedSnippet,
             );
           } else {
@@ -1076,12 +1076,12 @@
   const OVERVIEW_TERMS = [
     {
       id: "activations",
-      label: "Activations",
+      label: "啟用值",
       stepId: "full",
-      cta: "Test in Full \u2192",
-      traceLabel: "Activations",
+      cta: "在完整微調中測試 \u2192",
+      traceLabel: "啟用值",
       traceHtml:
-        "Intermediate layer outputs saved during the forward pass so backpropagation can compute gradients\u2014memory grows with batch size and sequence length.",
+        "前向傳播時儲存的中間層輸出，讓反向傳播能計算梯度——記憶體隨批次大小與序列長度成長。",
       orb: { pts: [[98, 45], [540, 45]], ms: 2000 },
       svg() {
         const layers = [0, 1, 2, 3]
@@ -1094,7 +1094,7 @@
                 : "";
             return `
               <rect x="${lx}" y="24" width="82" height="42" rx="6" class="lab-ov-chip" />
-              <text x="${lx + 41}" y="42" text-anchor="middle" class="lab-ov-title">Layer ${i + 1}</text>
+              <text x="${lx + 41}" y="42" text-anchor="middle" class="lab-ov-title">層 ${i + 1}</text>
               <text x="${lx + 41}" y="56" text-anchor="middle" class="lab-ov-sub">Attn + MLP</text>
               <line x1="${lx + 41}" y1="66" x2="${lx + 41}" y2="100" stroke="var(--gemma-accent)" stroke-width="1.3" stroke-dasharray="3 2" />
               <polygon points="${lx + 41},104 ${lx + 37.5},98 ${lx + 44.5},98" fill="var(--gemma-accent)" />
@@ -1106,11 +1106,11 @@
           .join("");
         return `
           <rect x="112" y="80" width="414" height="58" rx="8" class="lab-ov-panel" />
-          <text x="122" y="94" class="lab-ov-heading">VRAM ACTIVATION CACHE</text>
-          <text x="516" y="94" text-anchor="end" class="lab-ov-sub">grows with batch \u00d7 seq_len</text>
+          <text x="122" y="94" class="lab-ov-heading">VRAM 啟用值快取</text>
+          <text x="516" y="94" text-anchor="end" class="lab-ov-sub">隨批次 \u00d7 seq_len 成長</text>
           <rect x="10" y="24" width="88" height="42" rx="6" class="lab-ov-chip--muted" />
-          <text x="54" y="42" text-anchor="middle" class="lab-ov-title">Input</text>
-          <text x="54" y="56" text-anchor="middle" class="lab-ov-sub">batch \u00d7 seq</text>
+          <text x="54" y="42" text-anchor="middle" class="lab-ov-title">輸入</text>
+          <text x="54" y="56" text-anchor="middle" class="lab-ov-sub">批次 \u00d7 序列</text>
           <line x1="98" y1="45" x2="118" y2="45" class="lab-ov-wire--accent" />
           <polygon points="122,45 116,41.5 116,48.5" fill="var(--gemma-accent)" />
           <line x1="98" y1="45" x2="536" y2="45" stroke="var(--gemma-accent)" stroke-width="1.8" class="llm-ov-flow" opacity="0.5" />
@@ -1119,18 +1119,18 @@
           <polygon points="540,45 534,41.5 534,48.5" fill="var(--gemma-accent)" />
           <rect x="540" y="24" width="106" height="42" rx="6" class="lab-ov-chip--warn" />
           <text x="593" y="42" text-anchor="middle" class="lab-ov-title lab-ov-title--warn">Logits</text>
-          <text x="593" y="56" text-anchor="middle" class="lab-ov-sub">next-token scores</text>
+          <text x="593" y="56" text-anchor="middle" class="lab-ov-sub">下一個詞元分數</text>
         `;
       },
     },
     {
       id: "checkpointing",
-      label: "Checkpointing",
+      label: "檢查點",
       stepId: "full",
-      cta: "Toggle in Full \u2192",
-      traceLabel: "Gradient Checkpointing",
+      cta: "在完整微調中切換 \u2192",
+      traceLabel: "梯度檢查點",
       traceHtml:
-        "Drops internal layer activations and saves only the single boundary tensor leaving a checkpointed span (e.g. <code>L3 out = L4 in</code>); backward recomputes only back to the nearest saved boundary, cutting act VRAM ~65%.",
+        "丟棄層內部的啟用值，只儲存離開檢查點區段的那一個邊界張量（例如 <code>L3 out = L4 in</code>）；反向傳播只重算到最近的已儲存邊界，使啟用值 VRAM 減少約 65%。",
       orb: { pts: [[524, 97], [114, 97]], ms: 2200 },
       svg() {
         const layerX = [124, 184, 244, 354, 414, 474];
@@ -1139,7 +1139,7 @@
             <rect x="${lx}" y="9" width="50" height="17" rx="4" class="lab-ov-chip" />
             <text x="${lx + 25}" y="20.5" text-anchor="middle" class="lab-ov-mono">L${i + 1}</text>
             <rect x="${lx}" y="28" width="50" height="21" rx="4" class="lab-ov-chip--accent" />
-            <text x="${lx + 25}" y="41.5" text-anchor="middle" class="lab-ov-sub lab-ov-mono--accent">full act</text>
+            <text x="${lx + 25}" y="41.5" text-anchor="middle" class="lab-ov-sub lab-ov-mono--accent">完整啟用</text>
           `)
           .join("");
         const dashedBounds = [179, 239, 409, 469]
@@ -1153,25 +1153,25 @@
             <rect x="${lx}" y="66" width="50" height="19" rx="4" class="lab-ov-chip" />
             <text x="${lx + 25}" y="78.5" text-anchor="middle" class="lab-ov-mono">L${i + 1}</text>
             <rect x="${lx}" y="109" width="50" height="19" rx="4" class="lab-ov-chip--ghost" />
-            <text x="${lx + 25}" y="121.5" text-anchor="middle" class="lab-ov-sub">dropped</text>
+            <text x="${lx + 25}" y="121.5" text-anchor="middle" class="lab-ov-sub">已丟棄</text>
           `)
           .join("");
         return `
           <rect x="6" y="4" width="644" height="50" rx="7" class="lab-ov-panel" />
           <rect x="12" y="9" width="88" height="40" rx="5.5" class="lab-ov-chip" />
-          <text x="56" y="25" text-anchor="middle" class="lab-ov-title">Ckpt OFF</text>
-          <text x="56" y="39" text-anchor="middle" class="lab-ov-sub">100% act VRAM</text>
+          <text x="56" y="25" text-anchor="middle" class="lab-ov-title">檢查點關</text>
+          <text x="56" y="39" text-anchor="middle" class="lab-ov-sub">100% 啟用 VRAM</text>
           <line x1="294" y1="18" x2="354" y2="18" class="lab-ov-wire" />
           ${offBlocks}
           <rect x="550" y="9" width="94" height="40" rx="5.5" class="lab-ov-chip" />
-          <text x="597" y="25" text-anchor="middle" class="lab-ov-title">Fast backward</text>
-          <text x="597" y="39" text-anchor="middle" class="lab-ov-sub">1.0\u00d7 step time</text>
+          <text x="597" y="25" text-anchor="middle" class="lab-ov-title">快速反向</text>
+          <text x="597" y="39" text-anchor="middle" class="lab-ov-sub">1.0\u00d7 步時間</text>
 
           <rect x="6" y="60" width="644" height="84" rx="7" class="lab-ov-panel" />
           <rect x="12" y="66" width="88" height="72" rx="5.5" class="lab-ov-chip--tool" />
-          <text x="56" y="88" text-anchor="middle" class="lab-ov-title lab-ov-title--tool">Ckpt ON</text>
-          <text x="56" y="103" text-anchor="middle" class="lab-ov-sub">~35% act VRAM</text>
-          <text x="56" y="118" text-anchor="middle" class="lab-ov-sub">boundary only</text>
+          <text x="56" y="88" text-anchor="middle" class="lab-ov-title lab-ov-title--tool">檢查點開</text>
+          <text x="56" y="103" text-anchor="middle" class="lab-ov-sub">約 35% 啟用 VRAM</text>
+          <text x="56" y="118" text-anchor="middle" class="lab-ov-sub">僅邊界</text>
 
           <line x1="114" y1="75" x2="528" y2="75" class="lab-ov-wire--accent" />
           <line x1="524" y1="97" x2="114" y2="97" stroke="var(--gemma-border-strong)" stroke-width="1" />
@@ -1182,7 +1182,7 @@
 
           <rect x="299" y="65" width="50" height="25" rx="4.5" class="lab-ov-chip--accent" />
           <text x="324" y="75.5" text-anchor="middle" class="lab-ov-mono lab-ov-mono--accent">ckpt</text>
-          <text x="324" y="86" text-anchor="middle" class="lab-ov-sub">1 tensor</text>
+          <text x="324" y="86" text-anchor="middle" class="lab-ov-sub">1 個張量</text>
 
           <path d="M 294 103 Q 204 85 114 97" fill="none" stroke="var(--gemma-accent)" stroke-width="1.5" class="llm-ov-flow" />
           <path d="M 524 103 Q 424 85 324 97" fill="none" stroke="var(--gemma-accent)" stroke-width="1.5" class="llm-ov-flow" />
@@ -1191,23 +1191,23 @@
 
           <text x="114" y="139" text-anchor="middle" class="lab-ov-mono lab-ov-mono--accent">x\u2080</text>
           <text x="324" y="139" text-anchor="middle" class="lab-ov-mono lab-ov-mono--accent">L3 out = L4 in</text>
-          <text x="456" y="139" text-anchor="middle" class="lab-ov-sub">recompute stops at ckpt</text>
+          <text x="456" y="139" text-anchor="middle" class="lab-ov-sub">重算在檢查點停止</text>
 
           <rect x="550" y="66" width="94" height="72" rx="5.5" class="lab-ov-chip--tool" />
           <text x="597" y="88" text-anchor="middle" class="lab-ov-title lab-ov-title--tool">\u221265% VRAM</text>
-          <text x="597" y="103" text-anchor="middle" class="lab-ov-sub">~1.3\u00d7 compute \u21ba</text>
-          <text x="597" y="118" text-anchor="middle" class="lab-ov-sub">bound recompute</text>
+          <text x="597" y="103" text-anchor="middle" class="lab-ov-sub">約 1.3\u00d7 計算 \u21ba</text>
+          <text x="597" y="118" text-anchor="middle" class="lab-ov-sub">有界重算</text>
         `;
       },
     },
     {
       id: "loss",
-      label: "Loss",
+      label: "損失",
       stepId: "dpo",
-      cta: "Compare in DPO \u2192",
-      traceLabel: "Loss Calculation",
+      cta: "在 DPO 中比較 \u2192",
+      traceLabel: "損失計算",
       traceHtml:
-        "Measures the gap between model output and target signal\u2014completion-only cross-entropy with prompt tokens masked to <code>-100</code> (SFT), chosen vs. rejected margin (DPO), or group rewards (GRPO).",
+        "衡量模型輸出與目標訊號之間的差距——提示詞元遮罩為 <code>-100</code> 的僅完成交叉熵（SFT）、選中與拒絕之間的邊際（DPO），或群組獎勵（GRPO）。",
       orb: { pts: [[242, 74], [456, 74]], ms: 1300 },
       svg() {
         const bars = [
@@ -1229,38 +1229,38 @@
           .join("");
         return `
           <rect x="10" y="12" width="232" height="124" rx="8" class="lab-ov-panel" />
-          <text x="20" y="28" class="lab-ov-heading">MODEL OUTPUT (\u0177)</text>
+          <text x="20" y="28" class="lab-ov-heading">模型輸出 (\u0177)</text>
           ${bars}
 
           <line x1="242" y1="74" x2="262" y2="74" class="lab-ov-wire--accent" />
           <rect x="264" y="12" width="148" height="124" rx="8" class="lab-ov-panel" />
-          <text x="276" y="28" class="lab-ov-heading">TARGET (y)</text>
+          <text x="276" y="28" class="lab-ov-heading">目標 (y)</text>
           <rect x="276" y="40" width="124" height="30" rx="6" class="lab-ov-chip--tool" />
           <text x="338" y="59" text-anchor="middle" class="lab-ov-mono lab-ov-mono--tool">"\u2581mat" = 100%</text>
           <text x="338" y="94" text-anchor="middle" class="lab-ov-mono">L = \u2212log(0.58)</text>
-          <text x="338" y="112" text-anchor="middle" class="lab-ov-sub">cross-entropy error</text>
+          <text x="338" y="112" text-anchor="middle" class="lab-ov-sub">交叉熵誤差</text>
 
           <line x1="412" y1="74" x2="450" y2="74" stroke="var(--gemma-accent)" stroke-width="1.8" class="llm-ov-flow" />
           <polygon points="456,74 449,70 449,78" fill="var(--gemma-accent)" />
 
           <rect x="456" y="12" width="190" height="124" rx="8" class="lab-ov-panel" />
-          <text x="468" y="28" class="lab-ov-heading">SCALAR LOSS</text>
+          <text x="468" y="28" class="lab-ov-heading">純量損失</text>
           <rect x="470" y="38" width="162" height="32" rx="6" class="lab-ov-chip--warn" />
           <text x="551" y="58.5" text-anchor="middle" class="lab-ov-title lab-ov-title--warn">L = 0.54</text>
-          <text x="470" y="89" class="lab-ov-sub">SFT: completion-only loss</text>
-          <text x="470" y="105" class="lab-ov-sub">DPO: pair log-ratio margin</text>
-          <text x="470" y="121" class="lab-ov-sub">GRPO: group reward score</text>
+          <text x="470" y="89" class="lab-ov-sub">SFT：僅完成損失</text>
+          <text x="470" y="105" class="lab-ov-sub">DPO：配對對數比邊際</text>
+          <text x="470" y="121" class="lab-ov-sub">GRPO：群組獎勵分數</text>
         `;
       },
     },
     {
       id: "gradients",
-      label: "Gradients",
+      label: "梯度",
       stepId: "full",
-      cta: "Trace in Full \u2192",
-      traceLabel: "Gradients",
+      cta: "在完整微調中追蹤 \u2192",
+      traceLabel: "梯度",
       traceHtml:
-        "Backward-pass derivatives (<code>\u2202L/\u2202W</code>) telling each trainable weight how to move. Total gradient memory scales linearly with trainable parameter count (<code>0</code> for frozen weights): <code>2 bytes/param</code> in pure <code>bf16</code>, or <code>4 bytes/param</code> with mixed-precision <code>fp32</code> gradient accumulation (computing in <code>bf16</code> while accumulating updates in <code>fp32</code> to avoid precision loss).",
+        "反向傳播的導數（<code>\u2202L/\u2202W</code>），告訴每個可訓練權重該如何移動。梯度記憶體總量與可訓練參數數量成線性關係（凍結權重為 <code>0</code>）：純 <code>bf16</code> 時每參數 <code>2 位元組</code>，混合精度 <code>fp32</code> 梯度累積時每參數 <code>4 位元組</code>（以 <code>bf16</code> 計算、同時以 <code>fp32</code> 累積更新，避免精度損失）。",
       orb: { pts: [[574, 56], [288, 56]], ms: 1800 },
       svg() {
         const layers = [0, 1, 2]
@@ -1268,52 +1268,52 @@
             const lx = 288 + i * 94;
             return `
               <rect x="${lx}" y="38" width="84" height="36" rx="5" class="lab-ov-chip" />
-              <text x="${lx + 42}" y="59" text-anchor="middle" class="lab-ov-title">Layer ${i + 1}</text>
+              <text x="${lx + 42}" y="59" text-anchor="middle" class="lab-ov-title">層 ${i + 1}</text>
               <rect x="${lx + 1}" y="82" width="82" height="20" rx="4" class="lab-ov-chip--accent" />
-              <text x="${lx + 42}" y="95" text-anchor="middle" class="lab-ov-mono lab-ov-mono--turn">2\u20134 B / param</text>
+              <text x="${lx + 42}" y="95" text-anchor="middle" class="lab-ov-mono lab-ov-mono--turn">每參數 2\u20134 B</text>
             `;
           })
           .join("");
         return `
           <rect x="10" y="12" width="236" height="124" rx="8" class="lab-ov-panel" />
-          <text x="22" y="28" class="lab-ov-heading">LOSS LANDSCAPE</text>
+          <text x="22" y="28" class="lab-ov-heading">損失地貌</text>
           <path d="M 38 42 Q 128 134 218 42" fill="none" stroke="var(--gemma-border-strong)" stroke-width="2" stroke-linecap="round" />
           <line x1="68" y1="67" x2="104" y2="85" stroke="var(--gemma-accent)" stroke-width="2.2" stroke-linecap="round" />
           <polygon points="109,87.5 101,88 104,81" fill="var(--gemma-accent)" />
           <circle cx="68" cy="67" r="4.8" fill="var(--gemma-accent-fill)" />
-          <text x="128" y="114" text-anchor="middle" class="lab-ov-mono lab-ov-mono--accent">\u2212\u2207L points downhill</text>
-          <text x="128" y="127" text-anchor="middle" class="lab-ov-sub">slope = \u2202L / \u2202W</text>
+          <text x="128" y="114" text-anchor="middle" class="lab-ov-mono lab-ov-mono--accent">\u2212\u2207L 指向下坡</text>
+          <text x="128" y="127" text-anchor="middle" class="lab-ov-sub">斜率 = \u2202L / \u2202W</text>
 
           <line x1="278" y1="74" x2="252" y2="74" class="lab-ov-wire--accent" />
           <polygon points="246,74 253,70 253,78" fill="var(--gemma-accent)" />
 
           <rect x="280" y="12" width="366" height="124" rx="8" class="lab-ov-panel" />
-          <text x="292" y="28" class="lab-ov-heading">BACKWARD SIGNAL (RIGHT \u2192 LEFT)</text>
+          <text x="292" y="28" class="lab-ov-heading">反向訊號（右 \u2192 左）</text>
           <line x1="574" y1="56" x2="288" y2="56" stroke="var(--gemma-accent)" stroke-width="2" class="llm-ov-flow" />
           ${layers}
           <rect x="574" y="38" width="62" height="36" rx="5" class="lab-ov-chip--warn" />
-          <text x="605" y="59" text-anchor="middle" class="lab-ov-title lab-ov-title--warn">Loss L</text>
+          <text x="605" y="59" text-anchor="middle" class="lab-ov-title lab-ov-title--warn">損失 L</text>
           <rect x="288" y="109" width="114" height="19" rx="4" class="lab-ov-chip--muted" />
-          <text x="345" y="121.5" text-anchor="middle" class="lab-ov-sub">0 B if frozen</text>
+          <text x="345" y="121.5" text-anchor="middle" class="lab-ov-sub">凍結時 0 B</text>
           <rect x="408" y="109" width="228" height="19" rx="4" class="lab-ov-chip" />
-          <text x="522" y="121.5" text-anchor="middle" class="lab-ov-sub">mixed-prec accum: bf16 (2 B) vs fp32 (4 B)</text>
+          <text x="522" y="121.5" text-anchor="middle" class="lab-ov-sub">混合精度累積：bf16 (2 B) 對 fp32 (4 B)</text>
         `;
       },
     },
     {
       id: "optimizer",
-      label: "Optimizer",
+      label: "最佳化器",
       stepId: "full",
-      cta: "Check VRAM \u2192",
-      traceLabel: "Optimizer (AdamW)",
+      cta: "檢查 VRAM \u2192",
+      traceLabel: "最佳化器 (AdamW)",
       traceHtml:
-        "Combines <code>bf16</code> weights (<code>2 B</code>) and gradients (<code>2 B</code>) with two moment buffers (<code>m</code>, <code>v</code>): <code>2 B/param</code> with 8-bit AdamW (<code>6 B/param</code> total; use TorchAO <code>adamw_torch_8bit</code> on E2B/E4B to quantize PLE tables) vs. <code>8 B/param</code> in 32-bit AdamW (<code>12 B/param</code> total).",
+        "結合 <code>bf16</code> 權重（<code>2 B</code>）與梯度（<code>2 B</code>）及兩個動量緩衝區（<code>m</code>、<code>v</code>）：8 位元 AdamW 每參數 <code>2 B</code>（合計每參數 <code>6 B</code>；在 E2B/E4B 上使用 TorchAO <code>adamw_torch_8bit</code> 量化 PLE 表），32 位元 AdamW 則每參數 <code>8 B</code>（合計每參數 <code>12 B</code>）。",
       svg() {
         const bytes = [
-          ["Weight W", "2 B", "lab-ov-chip", ""],
-          ["Gradient \u2207", "2 B", "lab-ov-chip--accent", "lab-ov-mono--accent"],
-          ["8-bit m,v", "2 B (6 B)", "lab-ov-chip--tool", "lab-ov-mono--tool"],
-          ["fp32 m,v", "8 B (12 B)", "lab-ov-chip--warn", "lab-ov-mono--warn"],
+          ["權重 W", "2 B", "lab-ov-chip", ""],
+          ["梯度 \u2207", "2 B", "lab-ov-chip--accent", "lab-ov-mono--accent"],
+          ["8 位元 m、v", "2 B (6 B)", "lab-ov-chip--tool", "lab-ov-mono--tool"],
+          ["fp32 m、v", "8 B (12 B)", "lab-ov-chip--warn", "lab-ov-mono--warn"],
         ]
           .map(([name, sz, cls, tcls], i) => {
             const bx = 22 + i * 154;
@@ -1325,12 +1325,12 @@
           .join("");
         return `
           <rect x="10" y="6" width="114" height="29" rx="6" class="lab-ov-chip" />
-          <text x="67" y="18.5" text-anchor="middle" class="lab-ov-title">Weight W</text>
-          <text x="67" y="29.5" text-anchor="middle" class="lab-ov-sub">bf16 (2 bytes)</text>
+          <text x="67" y="18.5" text-anchor="middle" class="lab-ov-title">權重 W</text>
+          <text x="67" y="29.5" text-anchor="middle" class="lab-ov-sub">bf16（2 位元組）</text>
 
           <rect x="10" y="39" width="114" height="29" rx="6" class="lab-ov-chip--accent" />
-          <text x="67" y="51.5" text-anchor="middle" class="lab-ov-title lab-ov-title--accent">Grad \u2207</text>
-          <text x="67" y="62.5" text-anchor="middle" class="lab-ov-sub">bf16 (2 bytes)</text>
+          <text x="67" y="51.5" text-anchor="middle" class="lab-ov-title lab-ov-title--accent">梯度 \u2207</text>
+          <text x="67" y="62.5" text-anchor="middle" class="lab-ov-sub">bf16（2 位元組）</text>
 
           <line x1="124" y1="20.5" x2="152" y2="20.5" class="lab-ov-wire" />
           <polygon points="158,20.5 151,16.5 151,24.5" fill="var(--gemma-border-strong)" />
@@ -1339,20 +1339,20 @@
           <polygon points="158,53.5 151,49.5 151,57.5" fill="var(--gemma-accent)" />
 
           <rect x="158" y="6" width="320" height="62" rx="7" class="lab-ov-chip--warn" />
-          <text x="318" y="21.5" text-anchor="middle" class="lab-ov-title lab-ov-title--warn">AdamW Update</text>
-          <text x="318" y="35.5" text-anchor="middle" class="lab-ov-sub">8-bit (2 B) or fp32 (8 B) m, v \u00b7 avoid bnb on PLE</text>
+          <text x="318" y="21.5" text-anchor="middle" class="lab-ov-title lab-ov-title--warn">AdamW 更新</text>
+          <text x="318" y="35.5" text-anchor="middle" class="lab-ov-sub">8 位元 (2 B) 或 fp32 (8 B) m、v \u00b7 PLE 避免用 bnb</text>
           <text x="318" y="56.5" text-anchor="middle" class="lab-ov-mono">W' = W \u2212 lr \u00b7 (m\u0302 / (\u221av\u0302 + \u03b5) + \u03bbW)</text>
 
           <line x1="478" y1="37" x2="504" y2="37" stroke="var(--gemma-accent)" stroke-width="1.8" class="llm-ov-flow" />
           <polygon points="510,37 503,33 503,41" fill="var(--gemma-accent)" />
 
           <rect x="510" y="14" width="136" height="46" rx="6" class="lab-ov-chip--tool" />
-          <text x="578" y="34" text-anchor="middle" class="lab-ov-title lab-ov-title--tool">Updated W'</text>
-          <text x="578" y="49" text-anchor="middle" class="lab-ov-sub">next step ready</text>
+          <text x="578" y="34" text-anchor="middle" class="lab-ov-title lab-ov-title--tool">更新後 W'</text>
+          <text x="578" y="49" text-anchor="middle" class="lab-ov-sub">下一步就緒</text>
 
           <rect x="10" y="78" width="636" height="60" rx="8" class="lab-ov-panel" />
-          <text x="22" y="94" class="lab-ov-heading">MEMORY PER TRAINABLE PARAMETER (BF16 WEIGHTS + GRADS)</text>
-          <text x="634" y="94" text-anchor="end" class="lab-ov-mono lab-ov-mono--tool">6 B (8-bit) vs 12 B (fp32)</text>
+          <text x="22" y="94" class="lab-ov-heading">每個可訓練參數的記憶體（BF16 權重 + 梯度）</text>
+          <text x="634" y="94" text-anchor="end" class="lab-ov-mono lab-ov-mono--tool">6 B（8 位元）對 12 B (fp32)</text>
           ${bytes}
         `;
       },
@@ -1361,10 +1361,10 @@
       id: "lora",
       label: "LoRA",
       stepId: "lora",
-      cta: "Explore LoRA \u2192",
-      traceLabel: "LoRA Adapters",
+      cta: "探索 LoRA \u2192",
+      traceLabel: "LoRA 適配器",
       traceHtml:
-        "Freezes base weights <code>W</code> and trains thin rank-<code>r</code> adapters <code>A</code> (<code>d<sub>in</sub> \u2192 r</code>) and <code>B</code> (<code>r \u2192 d<sub>out</sub></code>), shrinking gradients & optimizer state from GBs to MBs.",
+        "凍結基礎權重 <code>W</code>，訓練薄薄的秩 <code>r</code> 適配器 <code>A</code>（<code>d<sub>in</sub> \u2192 r</code>）與 <code>B</code>（<code>r \u2192 d<sub>out</sub></code>），把梯度與最佳化器狀態從數 GB 縮小到數 MB。",
       svg() {
         const renderGrid = ({ x, y, cols, rows, cw, ch, cls, opacities, zero }) => {
           const w = cols * cw;
@@ -1427,8 +1427,8 @@
         });
         return `
           <rect x="6" y="44" width="60" height="52" rx="6" class="lab-ov-chip" />
-          <text x="36" y="65" text-anchor="middle" class="lab-ov-title">Input x</text>
-          <text x="36" y="81" text-anchor="middle" class="lab-ov-sub">d_in-dim</text>
+          <text x="36" y="65" text-anchor="middle" class="lab-ov-title">輸入 x</text>
+          <text x="36" y="81" text-anchor="middle" class="lab-ov-sub">d_in 維度</text>
 
           <path d="M 66 70 H 82 V 29 H 98" class="lab-ov-wire" />
           <polygon points="102,29 96,25.5 96,32.5" fill="var(--gemma-border-strong)" />
@@ -1438,32 +1438,32 @@
           <rect x="102" y="4" width="320" height="50" rx="7" class="lab-ov-chip--muted" />
           ${wMatrix}
           <text x="142" y="48" text-anchor="middle" class="lab-ov-sub">d_out \u00d7 d_in</text>
-          <text x="296" y="20" text-anchor="middle" class="lab-ov-title">Base Weight W (frozen)</text>
+          <text x="296" y="20" text-anchor="middle" class="lab-ov-title">基礎權重 W（凍結）</text>
           <text x="296" y="34" text-anchor="middle" class="lab-ov-sub">d_in \u2192 d_out</text>
-          <text x="296" y="46" text-anchor="middle" class="lab-ov-sub">0 bytes grads \u00b7 0 bytes optimizer</text>
+          <text x="296" y="46" text-anchor="middle" class="lab-ov-sub">梯度 0 位元組 \u00b7 最佳化器 0 位元組</text>
 
           <rect x="102" y="62" width="138" height="82" rx="6" class="lab-ov-chip--accent" />
-          <text x="171" y="75" text-anchor="middle" class="lab-ov-title lab-ov-title--accent">Adapter A (d_in \u2192 r)</text>
+          <text x="171" y="75" text-anchor="middle" class="lab-ov-title lab-ov-title--accent">適配器 A (d_in \u2192 r)</text>
           ${aMatrix}
           <text x="139" y="110" text-anchor="middle" class="lab-ov-sub">r \u00d7 d_in</text>
           <line x1="181" y1="99" x2="229" y2="99" class="lab-ov-wire" />
           <path d="M 184 99 C 192 99, 197 80, 205 80 C 213 80, 218 99, 226 99" class="lab-ov-bell" />
           <text x="205" y="110" text-anchor="middle" class="lab-ov-sub">N(0, \u03c3\u00b2)</text>
-          <text x="171" y="125" text-anchor="middle" class="lab-ov-mono lab-ov-mono--turn">init: Gaussian noise</text>
-          <text x="171" y="137" text-anchor="middle" class="lab-ov-sub">trainable</text>
+          <text x="171" y="125" text-anchor="middle" class="lab-ov-mono lab-ov-mono--turn">初始化：高斯雜訊</text>
+          <text x="171" y="137" text-anchor="middle" class="lab-ov-sub">可訓練</text>
 
           <line x1="240" y1="103" x2="282" y2="103" stroke="var(--gemma-accent)" stroke-width="1.8" class="llm-ov-flow" />
           <polygon points="286,103 280,99.5 280,106.5" fill="var(--gemma-accent)" />
           <rect x="243" y="93" width="38" height="20" rx="10" class="lab-ov-chip--fill" />
-          <text x="262" y="106" text-anchor="middle" class="lab-ov-mono lab-ov-mono--inv">rank r</text>
+          <text x="262" y="106" text-anchor="middle" class="lab-ov-mono lab-ov-mono--inv">秩 r</text>
 
           <rect x="286" y="62" width="136" height="82" rx="6" class="lab-ov-chip--accent" />
-          <text x="354" y="75" text-anchor="middle" class="lab-ov-title lab-ov-title--accent">Adapter B (r \u2192 d_out)</text>
+          <text x="354" y="75" text-anchor="middle" class="lab-ov-title lab-ov-title--accent">適配器 B (r \u2192 d_out)</text>
           ${bMatrix}
           <text x="309" y="131" text-anchor="middle" class="lab-ov-sub">d_out \u00d7 r</text>
-          <text x="372" y="98" text-anchor="middle" class="lab-ov-mono lab-ov-mono--turn">init: all zeros</text>
+          <text x="372" y="98" text-anchor="middle" class="lab-ov-mono lab-ov-mono--turn">初始化：全為零</text>
           <text x="372" y="112" text-anchor="middle" class="lab-ov-mono">B = 0</text>
-          <text x="372" y="128" text-anchor="middle" class="lab-ov-sub">trainable</text>
+          <text x="372" y="128" text-anchor="middle" class="lab-ov-sub">可訓練</text>
 
           <path d="M 422 29 H 448 V 55" class="lab-ov-wire" />
           <path d="M 422 103 H 448 V 81" stroke="var(--gemma-accent)" stroke-width="1.8" fill="none" class="llm-ov-flow" />
@@ -1474,24 +1474,24 @@
           <polygon points="478,68 472,64.5 472,71.5" fill="var(--gemma-accent)" />
 
           <rect x="478" y="10" width="172" height="122" rx="7" class="lab-ov-chip--tool" />
-          <text x="564" y="30" text-anchor="middle" class="lab-ov-title lab-ov-title--tool">Output y (d_out)</text>
+          <text x="564" y="30" text-anchor="middle" class="lab-ov-title lab-ov-title--tool">輸出 y (d_out)</text>
           <text x="564" y="47" text-anchor="middle" class="lab-ov-mono">W\u00b7x + (\u03b1/r)\u00b7B\u00b7A\u00b7x</text>
           <rect x="488" y="57" width="152" height="34" rx="5" class="lab-ov-chip" />
-          <text x="564" y="71" text-anchor="middle" class="lab-ov-mono lab-ov-mono--accent">Step 0: B\u00b7A = 0</text>
-          <text x="564" y="84" text-anchor="middle" class="lab-ov-sub">starts at base W\u00b7x</text>
-          <text x="564" y="108" text-anchor="middle" class="lab-ov-sub">~1% params train</text>
-          <text x="564" y="121" text-anchor="middle" class="lab-ov-sub">Artifact: MBs on disk</text>
+          <text x="564" y="71" text-anchor="middle" class="lab-ov-mono lab-ov-mono--accent">步驟 0：B\u00b7A = 0</text>
+          <text x="564" y="84" text-anchor="middle" class="lab-ov-sub">從基礎 W\u00b7x 開始</text>
+          <text x="564" y="108" text-anchor="middle" class="lab-ov-sub">約 1% 參數訓練</text>
+          <text x="564" y="121" text-anchor="middle" class="lab-ov-sub">產物：磁碟上數 MB</text>
         `;
       },
     },
     {
       id: "quantization",
-      label: "Quantization",
+      label: "量化",
       stepId: "qlora",
-      cta: "Explore QLoRA \u2192",
-      traceLabel: "Quantization (4-bit NF4)",
+      cta: "探索 QLoRA \u2192",
+      traceLabel: "量化（4 位元 NF4）",
       traceHtml:
-        "Compresses frozen <code>nn.Linear</code> weights from 16-bit (<code>2 bytes/param</code>) to 4-bit NormalFloat (<code>NF4</code>, 16 quantile levels at <code>~0.5 bytes/param</code>), then dequantizes blocks on the fly to 16-bit for each matmul\u2014shrinking weight VRAM ~4\u00d7 so larger models fit on one GPU.",
+        "把凍結的 <code>nn.Linear</code> 權重從 16 位元（每參數 <code>2 位元組</code>）壓縮為 4 位元 NormalFloat（<code>NF4</code>，16 個分位數等級，每參數約 <code>0.5 位元組</code>），再在每次矩陣乘法時即時把區塊反量化為 16 位元——使權重 VRAM 縮小約 4\u00d7，讓更大的模型能放進單張 GPU。",
       svg() {
         const bellY = (dx) => 80 - 44 * Math.exp(-(dx * dx) / (2 * 28 * 28));
         const curvePts = (cx) => {
@@ -1516,107 +1516,107 @@
           .join("");
         return `
           <rect x="6" y="8" width="190" height="132" rx="8" class="lab-ov-panel" />
-          <text x="18" y="23" class="lab-ov-heading">BASE WEIGHTS (BF16)</text>
+          <text x="18" y="23" class="lab-ov-heading">基礎權重 (BF16)</text>
           <line x1="22" y1="80" x2="180" y2="80" class="lab-ov-wire" />
           <path d="${leftFill}" class="lab-ov-bell-fill" />
           <path d="${leftStroke}" class="lab-ov-bell-line" />
-          <text x="101" y="94" text-anchor="middle" class="lab-ov-sub">16-bit floating point</text>
+          <text x="101" y="94" text-anchor="middle" class="lab-ov-sub">16 位元浮點數</text>
           <rect x="18" y="103" width="166" height="29" rx="5" class="lab-ov-chip" />
-          <text x="101" y="116" text-anchor="middle" class="lab-ov-mono">2 bytes / param</text>
-          <text x="101" y="127" text-anchor="middle" class="lab-ov-sub">65,536 levels per weight</text>
+          <text x="101" y="116" text-anchor="middle" class="lab-ov-mono">每參數 2 位元組</text>
+          <text x="101" y="127" text-anchor="middle" class="lab-ov-sub">每個權重 65,536 個等級</text>
 
           <line x1="196" y1="60" x2="228" y2="60" stroke="var(--gemma-accent)" stroke-width="1.8" class="llm-ov-flow" />
           <polygon points="232,60 226,56.5 226,63.5" fill="var(--gemma-accent)" />
-          <text x="214" y="51" text-anchor="middle" class="lab-ov-sub">4-bit</text>
+          <text x="214" y="51" text-anchor="middle" class="lab-ov-sub">4 位元</text>
 
           <rect x="232" y="8" width="206" height="132" rx="8" class="lab-ov-panel" />
-          <text x="244" y="23" class="lab-ov-heading">QUANTIZE TO 16 LEVELS (NF4)</text>
+          <text x="244" y="23" class="lab-ov-heading">量化為 16 個等級 (NF4)</text>
           <line x1="254" y1="80" x2="416" y2="80" class="lab-ov-wire" />
           ${barSvg}
           <path d="${midStroke}" class="lab-ov-bell-ghost" />
-          <text x="335" y="94" text-anchor="middle" class="lab-ov-sub">16 quantile bins + block scale</text>
+          <text x="335" y="94" text-anchor="middle" class="lab-ov-sub">16 個分位數區間 + 區塊縮放</text>
           <rect x="244" y="103" width="182" height="29" rx="5" class="lab-ov-chip--accent" />
-          <text x="335" y="116" text-anchor="middle" class="lab-ov-mono lab-ov-mono--turn">0.5 bytes / param (~4\u00d7 smaller)</text>
-          <text x="335" y="127" text-anchor="middle" class="lab-ov-sub">double quant shrinks scales</text>
+          <text x="335" y="116" text-anchor="middle" class="lab-ov-mono lab-ov-mono--turn">每參數 0.5 位元組（約小 4\u00d7）</text>
+          <text x="335" y="127" text-anchor="middle" class="lab-ov-sub">雙重量化縮小縮放值</text>
 
           <line x1="438" y1="60" x2="470" y2="60" stroke="var(--gemma-accent)" stroke-width="1.8" class="llm-ov-flow" />
           <polygon points="474,60 468,56.5 468,63.5" fill="var(--gemma-accent)" />
-          <text x="456" y="51" text-anchor="middle" class="lab-ov-sub">step</text>
+          <text x="456" y="51" text-anchor="middle" class="lab-ov-sub">步</text>
 
           <rect x="474" y="8" width="176" height="132" rx="8" class="lab-ov-panel" />
-          <text x="486" y="23" class="lab-ov-heading">QLORA COMPUTE</text>
+          <text x="486" y="23" class="lab-ov-heading">QLORA 計算</text>
           <rect x="486" y="31" width="152" height="34" rx="5" class="lab-ov-chip" />
-          <text x="562" y="45" text-anchor="middle" class="lab-ov-mono lab-ov-mono--accent">dequantize block</text>
-          <text x="562" y="58" text-anchor="middle" class="lab-ov-sub">4-bit NF4 \u2192 16-bit temp</text>
+          <text x="562" y="45" text-anchor="middle" class="lab-ov-mono lab-ov-mono--accent">反量化區塊</text>
+          <text x="562" y="58" text-anchor="middle" class="lab-ov-sub">4 位元 NF4 \u2192 16 位元暫存</text>
           <line x1="562" y1="65" x2="562" y2="75" class="lab-ov-wire--accent" />
           <polygon points="562,79 558.5,73 565.5,73" fill="var(--gemma-accent)" />
           <rect x="486" y="79" width="152" height="34" rx="5" class="lab-ov-chip--tool" />
-          <text x="562" y="93" text-anchor="middle" class="lab-ov-title lab-ov-title--tool">16-bit matmul</text>
-          <text x="562" y="106" text-anchor="middle" class="lab-ov-sub">discard copy \u00b7 train B\u00b7A</text>
-          <text x="562" y="128" text-anchor="middle" class="lab-ov-sub">~20\u201340% slower per step</text>
+          <text x="562" y="93" text-anchor="middle" class="lab-ov-title lab-ov-title--tool">16 位元矩陣乘法</text>
+          <text x="562" y="106" text-anchor="middle" class="lab-ov-sub">丟棄副本 \u00b7 訓練 B\u00b7A</text>
+          <text x="562" y="128" text-anchor="middle" class="lab-ov-sub">每步約慢 20\u201340%</text>
         `;
       },
     },
     {
       id: "embeddings",
-      label: "Train embeddings",
+      label: "訓練嵌入",
       stepId: "lora",
-      cta: "Toggle in LoRA \u2192",
-      traceLabel: "Custom tokens (<unused*> vs. modules_to_save)",
+      cta: "在 LoRA 中切換 \u2192",
+      traceLabel: "自訂詞元（<unused*> 對 modules_to_save）",
       traceHtml:
-        "Prefer Gemma 4\u2019s <code>6,227</code> reserved <code>&lt;unused*&gt;</code> slots with <code>trainable_token_indices</code> (<code>&lt;100K</code> weights, safe on E2B/E4B PLE) over unfreezing a full <code>262,144 \u00d7 d</code> copy via <code>modules_to_save</code> (<code>12B+</code> vocab resize only, <code>+0.74B\u20131.41B</code> params). Base-to-chat with existing subwords needs neither.",
+        "優先使用 Gemma 4 的 <code>6,227</code> 個保留 <code>&lt;unused*&gt;</code> 槽位搭配 <code>trainable_token_indices</code>（少於 <code>100K</code> 個權重，在 E2B/E4B PLE 上安全），而非透過 <code>modules_to_save</code> 解凍完整的 <code>262,144 \u00d7 d</code> 副本（僅限 <code>12B+</code> 詞彙表調整，<code>+0.74B\u20131.41B</code> 個參數）。用既有子詞把基礎模型轉為對話模型，兩者都不需要。",
       svg() {
         return `
           <rect x="6" y="4" width="180" height="140" rx="8" class="lab-ov-panel" />
-          <text x="14" y="18" class="lab-ov-heading">1. TOKEN CASE</text>
+          <text x="14" y="18" class="lab-ov-heading">1. 詞元情況</text>
 
           <rect x="214" y="4" width="228" height="140" rx="8" class="lab-ov-panel" />
-          <text x="222" y="18" class="lab-ov-heading">2. PEFT STRATEGY</text>
+          <text x="222" y="18" class="lab-ov-heading">2. PEFT 策略</text>
 
           <rect x="470" y="4" width="180" height="140" rx="8" class="lab-ov-panel" />
-          <text x="478" y="18" class="lab-ov-heading">3. EXTRA EMBED COST</text>
+          <text x="478" y="18" class="lab-ov-heading">3. 額外嵌入成本</text>
 
           <rect x="12" y="26" width="168" height="33" rx="5" class="lab-ov-chip--muted" />
           <text x="96" y="40" text-anchor="middle" class="lab-ov-title">-it / subword ChatML</text>
-          <text x="96" y="52.5" text-anchor="middle" class="lab-ov-sub">existing vocab tokens</text>
+          <text x="96" y="52.5" text-anchor="middle" class="lab-ov-sub">既有詞彙表詞元</text>
           <line x1="180" y1="42.5" x2="215" y2="42.5" class="lab-ov-wire" />
           <polygon points="220,42.5 214,39 214,46" fill="var(--gemma-border-strong)" />
           <rect x="220" y="26" width="216" height="33" rx="5" class="lab-ov-chip" />
-          <text x="328" y="40" text-anchor="middle" class="lab-ov-title">Keep embeddings frozen</text>
-          <text x="328" y="52.5" text-anchor="middle" class="lab-ov-sub">LoRA B\u00b7A only (default)</text>
+          <text x="328" y="40" text-anchor="middle" class="lab-ov-title">嵌入維持凍結</text>
+          <text x="328" y="52.5" text-anchor="middle" class="lab-ov-sub">僅 LoRA B\u00b7A（預設）</text>
           <line x1="436" y1="42.5" x2="471" y2="42.5" class="lab-ov-wire" />
           <polygon points="476,42.5 470,39 470,46" fill="var(--gemma-border-strong)" />
           <rect x="476" y="26" width="168" height="33" rx="5" class="lab-ov-chip--muted" />
-          <text x="560" y="40" text-anchor="middle" class="lab-ov-mono">0 extra params</text>
-          <text x="560" y="52.5" text-anchor="middle" class="lab-ov-sub">adapter-only MBs</text>
+          <text x="560" y="40" text-anchor="middle" class="lab-ov-mono">0 個額外參數</text>
+          <text x="560" y="52.5" text-anchor="middle" class="lab-ov-sub">僅適配器數 MB</text>
 
           <rect x="12" y="65" width="168" height="36" rx="5" class="lab-ov-chip--tool" />
-          <text x="96" y="80" text-anchor="middle" class="lab-ov-title lab-ov-title--tool">Custom tokens (\u22646,227)</text>
-          <text x="96" y="93" text-anchor="middle" class="lab-ov-sub">reuse &lt;unused0&gt;\u2013&lt;unused6226&gt;</text>
+          <text x="96" y="80" text-anchor="middle" class="lab-ov-title lab-ov-title--tool">自訂詞元 (\u22646,227)</text>
+          <text x="96" y="93" text-anchor="middle" class="lab-ov-sub">重用 &lt;unused0&gt;\u2013&lt;unused6226&gt;</text>
           <line x1="180" y1="83" x2="215" y2="83" stroke="var(--gemma-accent)" stroke-width="1.8" class="llm-ov-flow" />
           <polygon points="220,83 214,79.5 214,86.5" fill="var(--gemma-accent)" />
           <rect x="220" y="65" width="216" height="36" rx="5" class="lab-ov-chip--tool" />
           <text x="328" y="80" text-anchor="middle" class="lab-ov-mono lab-ov-mono--tool">trainable_token_indices</text>
-          <text x="328" y="93" text-anchor="middle" class="lab-ov-sub">chosen rows only \u00b7 E2B\u201331B</text>
+          <text x="328" y="93" text-anchor="middle" class="lab-ov-sub">僅所選列 \u00b7 E2B\u201331B</text>
           <line x1="436" y1="83" x2="471" y2="83" stroke="var(--gemma-accent)" stroke-width="1.8" class="llm-ov-flow" />
           <polygon points="476,83 470,79.5 470,86.5" fill="var(--gemma-accent)" />
           <rect x="476" y="65" width="168" height="36" rx="5" class="lab-ov-chip--tool" />
-          <text x="560" y="80" text-anchor="middle" class="lab-ov-mono lab-ov-mono--tool">&lt;100K weights</text>
-          <text x="560" y="93" text-anchor="middle" class="lab-ov-sub">keeps 262K &amp; PLE intact</text>
+          <text x="560" y="80" text-anchor="middle" class="lab-ov-mono lab-ov-mono--tool">&lt;100K 個權重</text>
+          <text x="560" y="93" text-anchor="middle" class="lab-ov-sub">保持 262K 與 PLE 完整</text>
 
           <rect x="12" y="107" width="168" height="33" rx="5" class="lab-ov-chip--warn" />
-          <text x="96" y="121" text-anchor="middle" class="lab-ov-title lab-ov-title--warn">Expand vocab (&gt;6,227)</text>
+          <text x="96" y="121" text-anchor="middle" class="lab-ov-title lab-ov-title--warn">擴充詞彙表 (&gt;6,227)</text>
           <text x="96" y="133.5" text-anchor="middle" class="lab-ov-sub">resize_token_embeddings()</text>
           <line x1="180" y1="123.5" x2="215" y2="123.5" class="lab-ov-wire--warn" />
           <polygon points="220,123.5 214,120 214,127" fill="var(--gemma-status-warning)" />
           <rect x="220" y="107" width="216" height="33" rx="5" class="lab-ov-chip--warn" />
-          <text x="328" y="121" text-anchor="middle" class="lab-ov-mono lab-ov-mono--warn">modules_to_save (12B+ only)</text>
-          <text x="328" y="133.5" text-anchor="middle" class="lab-ov-sub">embed_tokens \u2194 lm_head \u00b7 skip E2B/E4B</text>
+          <text x="328" y="121" text-anchor="middle" class="lab-ov-mono lab-ov-mono--warn">modules_to_save（僅 12B+）</text>
+          <text x="328" y="133.5" text-anchor="middle" class="lab-ov-sub">embed_tokens \u2194 lm_head \u00b7 跳過 E2B/E4B</text>
           <line x1="436" y1="123.5" x2="471" y2="123.5" class="lab-ov-wire--warn" />
           <polygon points="476,123.5 470,120 470,127" fill="var(--gemma-status-warning)" />
           <rect x="476" y="107" width="168" height="33" rx="5" class="lab-ov-chip--warn" />
-          <text x="560" y="121" text-anchor="middle" class="lab-ov-mono lab-ov-mono--warn">+0.74B\u20131.41B params</text>
-          <text x="560" y="133.5" text-anchor="middle" class="lab-ov-sub">+1.5\u20132.8 GB full copy</text>
+          <text x="560" y="121" text-anchor="middle" class="lab-ov-mono lab-ov-mono--warn">+0.74B\u20131.41B 個參數</text>
+          <text x="560" y="133.5" text-anchor="middle" class="lab-ov-sub">+1.5\u20132.8 GB 完整副本</text>
         `;
       },
     },
@@ -1652,14 +1652,14 @@
     let orbRaf = 0;
 
     host.innerHTML = `
-      <div class="llm-overview-pipe" role="region" aria-label="Fine-tuning concepts explorer">
+      <div class="llm-overview-pipe" role="region" aria-label="微調概念探索">
         <div class="llm-overview-pipe__head">
-          <div class="llm-toolbar__group" role="tablist" aria-label="Fine-tuning terminology" data-role="lab-ov-tabs">
-            <span class="llm-overview-pipe__kicker">Concepts</span>
+          <div class="llm-toolbar__group" role="tablist" aria-label="微調術語" data-role="lab-ov-tabs">
+            <span class="llm-overview-pipe__kicker">概念</span>
             <div class="llm-seg lab-ov-seg" data-role="lab-ov-seg"></div>
           </div>
         </div>
-        <svg class="lab-ov-svg" viewBox="0 0 656 148" data-role="lab-ov-svg" role="tabpanel" aria-label="Visual explanation of fine-tuning terminology"></svg>
+        <svg class="lab-ov-svg" viewBox="0 0 656 148" data-role="lab-ov-svg" role="tabpanel" aria-label="微調術語的視覺說明"></svg>
         <div class="llm-overview-pipe__trace lab-ov-trace" data-role="lab-ov-trace"></div>
       </div>
     `;
@@ -1798,18 +1798,18 @@
     if (!isMoe || t === "full") {
       return embedActive && tech.captionEmbed ? tech.captionEmbed : tech.caption;
     }
-    const experts = s.moeExperts ? "shared + 128 experts" : "shared layers only";
-    const embedNote = embedActive ? " + embeddings" : "";
+    const experts = s.moeExperts ? "共享層 + 128 個專家" : "僅共享層";
+    const embedNote = embedActive ? " + 嵌入" : "";
     if (t === "qlora") {
-      return `bnb skips 3D MoE experts (stay 16-bit); router frozen; ${experts}${embedNote} adapt.`;
+      return `bnb 跳過 3D MoE 專家（保持 16 位元）；路由器凍結；${experts}${embedNote}進行適配。`;
     }
     if (t === "dpo") {
-      return `bnb skips 3D MoE experts (stay 16-bit); router frozen; ${experts} adapt; disabled adapters = ref.`;
+      return `bnb 跳過 3D MoE 專家（保持 16 位元）；路由器凍結；${experts}進行適配；停用的適配器 = 參考模型。`;
     }
     if (t === "grpo") {
-      return `bnb skips 3D MoE experts (stay 16-bit); router frozen; ${experts} adapt; G rollouts, no critic.`;
+      return `bnb 跳過 3D MoE 專家（保持 16 位元）；路由器凍結；${experts}進行適配；G 次 rollout，無 critic。`;
     }
-    return `Base + router stay frozen; B\u00b7A adapts ${experts}${embedNote}.`;
+    return `基礎模型 + 路由器維持凍結；B\u00b7A 適配${experts}${embedNote}。`;
   }
 
   /* ---------------------------------------------------------------- init */
@@ -1999,7 +1999,7 @@
       if (TECHNIQUES[step]) setTechnique(step);
     });
 
-    const fit = (ratio) => (ratio <= 0.85 ? ["fits", "ok"] : ratio <= 1 ? ["tight", "warn"] : [`needs ${Math.ceil(ratio)}\u00d7`, "over"]);
+    const fit = (ratio) => (ratio <= 0.85 ? ["放得下", "ok"] : ratio <= 1 ? ["吃緊", "warn"] : [`需要 ${Math.ceil(ratio)}\u00d7`, "over"]);
 
     function render(opts) {
       const s = state;
@@ -2014,11 +2014,11 @@
       const sizeParts = [];
       if (size.parameters && size.parameters !== storedStr) sizeParts.push(size.parameters);
       if (size.architecture === "moe" && isQuant) {
-        sizeParts.push("bnb leaves 128 experts in 16-bit");
+        sizeParts.push("bnb 將 128 個專家保持在 16 位元");
       } else if (size.parameters && size.parameters !== storedStr) {
-        sizeParts.push(`${storedStr} stored`);
+        sizeParts.push(`儲存 ${storedStr}`);
       } else {
-        sizeParts.push(`${storedStr} params`);
+        sizeParts.push(`${storedStr} 個參數`);
       }
       $("lab-size-note").textContent = sizeParts.join(" \u00b7 ");
 
@@ -2031,13 +2031,13 @@
           if (s.embed && size.pleParams > 0) {
             warn = true;
             note =
-              "E2B/E4B use PLE: avoid resize_token_embeddings() or unfreezing PLE \u2014 prefer <unused*> + trainable_token_indices (<100K weights)";
+              "E2B/E4B 使用 PLE：避免 resize_token_embeddings() 或解凍 PLE——優先使用 <unused*> + trainable_token_indices（少於 100K 個權重）";
           } else if (s.embed) {
             note =
-              "12B+ vocab resize (pair with ~5\u00d7 lower embedding LR); for \u22646,227 custom tokens use <unused*> + trainable_token_indices (<100K)";
+              "12B+ 詞彙表調整（搭配約低 5\u00d7 的嵌入學習率）；\u22646,227 個自訂詞元請使用 <unused*> + trainable_token_indices（少於 100K）";
           } else {
             note =
-              "For custom tokens on any size (incl. E2B/E4B), reuse <unused*> + trainable_token_indices (<100K weights)";
+              "任何尺寸的自訂詞元（包括 E2B/E4B）都請重用 <unused*> + trainable_token_indices（少於 100K 個權重）";
           }
         }
         embedNote.textContent = note;
@@ -2055,27 +2055,27 @@
           warn = true;
           note =
             size.pleParams > 0 && fullRun
-              ? `PLE OOM trap: bnb keeps embeddings + PLE in fp32 (${fmtGB(est.embedFp32StateGB)} optimizer state) \u2014 use adamw_torch_8bit`
-              : `bnb keeps trainable embeddings in fp32 (${fmtGB(est.embedFp32StateGB)} optimizer state) \u2014 prefer adamw_torch_8bit`;
+              ? `PLE OOM 陷阱：bnb 將嵌入 + PLE 保持在 fp32（${fmtGB(est.embedFp32StateGB)} 最佳化器狀態）——請使用 adamw_torch_8bit`
+              : `bnb 將可訓練嵌入保持在 fp32（${fmtGB(est.embedFp32StateGB)} 最佳化器狀態）——優先使用 adamw_torch_8bit`;
         } else if (s.optim === "adamw_torch_8bit") {
           note =
             size.pleParams > 0 && fullRun
-              ? "TorchAO 8-bit \u00b7 6 B/param total (quantizes PLE tables too)"
+              ? "TorchAO 8 位元 \u00b7 合計每參數 6 B（連 PLE 表一併量化）"
               : fullRun
-                ? "TorchAO 8-bit \u00b7 6 B/param total (2 B weights + 2 B grads + 2 B states)"
-                : "TorchAO 8-bit \u00b7 2 B/param state (6 B/param on trainable weights)";
+                ? "TorchAO 8 位元 \u00b7 合計每參數 6 B（權重 2 B + 梯度 2 B + 狀態 2 B）"
+                : "TorchAO 8 位元 \u00b7 狀態每參數 2 B（可訓練權重每參數 6 B）";
         } else if (s.optim === "paged_adamw_8bit") {
-          note = "bnb paged 8-bit \u00b7 2 B/param on adapters; pages spikes to CPU";
+          note = "bnb 分頁 8 位元 \u00b7 適配器每參數 2 B；尖峰分頁到 CPU";
         } else if (s.optim === "adamw_bnb_8bit") {
-          note = "bnb 8-bit \u00b7 2 B/param on adapters";
+          note = "bnb 8 位元 \u00b7 適配器每參數 2 B";
         } else if (s.optim === "adamw_torch_fused") {
           note = fullRun
-            ? "Pure bf16 moments \u00b7 8 B/param total (2+2+4); risks precision drift"
-            : "Pure bf16 moments \u00b7 4 B/param state (8 B/param on trainable)";
+            ? "純 bf16 動量 \u00b7 合計每參數 8 B（2+2+4）；有精度漂移風險"
+            : "純 bf16 動量 \u00b7 狀態每參數 4 B（可訓練部分每參數 8 B）";
         } else if (s.optim === "adamw_torch_fused_fp32") {
           note = fullRun
-            ? "32-bit AdamW states \u00b7 12 B/param total (2+2+8)"
-            : "32-bit AdamW states \u00b7 8 B/param state (12 B/param on trainable)";
+            ? "32 位元 AdamW 狀態 \u00b7 合計每參數 12 B（2+2+8）"
+            : "32 位元 AdamW 狀態 \u00b7 狀態每參數 8 B（可訓練部分每參數 12 B）";
         }
         optimNote.textContent = note;
         optimNote.hidden = !note;
@@ -2089,12 +2089,12 @@
         if (s.gpu === 16) {
           notes.push(
             isQuant
-              ? "T4 uses fp16 (text-only; vision needs bf16 GPU, E2B/E4B audio overflows fp16 and avoids NF4)"
-              : "No bf16 on T4 \u2014 fp16 is text-only (vision needs bf16 GPU, E2B/E4B audio overflows fp16)",
+              ? "T4 使用 fp16（僅文字；視覺需要 bf16 GPU，E2B/E4B 音訊會溢位 fp16 並避開 NF4）"
+              : "T4 沒有 bf16——fp16 僅限文字（視覺需要 bf16 GPU，E2B/E4B 音訊會溢位 fp16）",
           );
         }
         if (size.architecture === "moe" && isQuant) {
-          notes.push("bnb skips 3D MoE experts (stay 16-bit); needs 80 GB, or Unsloth 4-bit (~21 GB)");
+          notes.push("bnb 跳過 3D MoE 專家（保持 16 位元）；需要 80 GB，或 Unsloth 4 位元（約 21 GB）");
         }
         gpuNote.textContent = notes.join(" \u00b7 ");
         gpuNote.hidden = !notes.length;
@@ -2105,12 +2105,12 @@
       const trainableBar = $("m-trainable-bar");
       if (s.technique === "full") {
         $("m-trainable").textContent = fmtParams(est.trainable);
-        $("m-trainable-sub").textContent = `100% of ${fmtParams(size.params)}`;
+        $("m-trainable-sub").textContent = `佔 ${fmtParams(size.params)} 的 100%`;
         if (baseBar) baseBar.style.width = "0%";
         trainableBar.style.width = `${baseShare}%`;
       } else {
         $("m-trainable").textContent = `+${fmtParams(est.trainable)}`;
-        $("m-trainable-sub").textContent = `+${fmtPct(est.pct)} of ${fmtParams(size.params)}`;
+        $("m-trainable-sub").textContent = `佔 ${fmtParams(size.params)} 的 +${fmtPct(est.pct)}`;
         if (baseBar) {
           baseBar.dataset.state = isQuant ? "quant" : "frozen";
           baseBar.style.width = `${baseShare}%`;
@@ -2122,7 +2122,7 @@
       $("m-vram").textContent = `~${fmtGB(est.total)}`;
       const [fitLabel, fitClass] = fit(est.ratio);
       const badge = $("m-fit");
-      badge.textContent = `${fitLabel} on ${s.gpu} GB`;
+      badge.textContent = `在 ${s.gpu} GB 上${fitLabel}`;
       badge.dataset.fit = fitClass;
       const scale = Math.max(est.total, s.gpu) * 1.06;
       const bar = $("m-vram-bar");
@@ -2132,10 +2132,10 @@
       }
       $("m-budget").style.left = `${(s.gpu / scale) * 100}%`;
       $("m-legend").innerHTML = [
-        ["weights", `weights ${fmtGB(est.weights)}`],
-        ["grads", `gradients ${fmtGB(est.grads)}`],
-        ["optim", `optimizer ${fmtGB(est.optim)}`],
-        ["act", `activations ${fmtGB(est.act + est.overhead)}`],
+        ["weights", `權重 ${fmtGB(est.weights)}`],
+        ["grads", `梯度 ${fmtGB(est.grads)}`],
+        ["optim", `最佳化器 ${fmtGB(est.optim)}`],
+        ["act", `啟用值 ${fmtGB(est.act + est.overhead)}`],
       ].map(([k, label]) => `<span class="lab-legend__item" data-seg="${k}"><i></i>${label}</span>`).join("");
 
       $("m-speed").textContent = `${est.speed.toFixed(2)}\u00d7`;
