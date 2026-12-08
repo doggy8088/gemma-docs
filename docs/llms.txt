@@ -84,6 +84,7 @@ Follow the Markdown links below to read canonical page content without cloning t
 - [在 Google Cloud 上使用 Gemma](https://gemma.ai/deployment/google-cloud.md): 在 Google Cloud 上部署、服務與微調 Gemma 4：Cloud Run、GKE、Agent Development Kit、TPU 上的 vLLM、MaxText 與主權雲。
 - [開始使用 Gemma 與 LangChain](https://gemma.ai/deployment/langchain.md): 本教學說明如何在 Google Cloud 或 Colab 環境中開始使用 Gemma 與 LangChain。
 - [使用 Unsloth 執行 Gemma](https://gemma.ai/deployment/unsloth.md): 使用 Unsloth 執行 Gemma 4 —— 桌面 Studio 應用程式、適用於 llama.cpp 的動態量化 GGUF，以及快 2 倍的微調。
+- [Gemma 與 Gemini 混合式模型路由](https://gemma.ai/deployment/hybrid-routing.md): 將本機或自架的 Gemma 4 與託管的 Gemini 搭配，降低推論成本與延遲，並讓私人資料完全不上網路。
 
 ## 微調
 - [微調總覽](https://gemma.ai/tuning.md): 微調 Gemma 4 之前，先選好訓練階段、方法、GPU 預算與基底檢查點，再開始訓練。
@@ -107,6 +108,7 @@ Follow the Markdown links below to read canonical page content without cloning t
 ## 學習
 - [學習](https://gemma.ai/learn.md): 用圖解方式說明 Gemma 模型如何運作：從整體架構深入到注意力機制、嵌入等個別關鍵機制。
 - [LLM 如何運作（搭配 Gemma 4）](https://gemma.ai/learn/how-llms-work.md): 一份大型語言模型運作方式的互動指南，在同一畫面中帶你走過 Gemma 4 管線的全部五個階段，從分詞到聊天範本。
+- [微調如何運作（搭配 Gemma 4）](https://gemma.ai/learn/how-tuning-works.md): 一個互動遊樂場，在同一畫面比較 Gemma 4 的完整微調、LoRA、QLoRA、DPO 與 GRPO，並附每種技術可直接複製貼上的程式碼。
 - [Gemma 4 圖解指南](https://gemma.ai/tutorials/visual-guides/gemma-4.md): Gemma 4 架構圖解指南：稠密與 26B A4B MoE 模型、逐層嵌入（E2B/E4B）、視覺與音訊編碼器，以及 KV 快取。
 - [Gemma 4 12B 視覺化指南](https://gemma.ai/tutorials/visual-guides/gemma-4-12b.md): Gemma 4 12B 如何以無編碼器架構與線性投影，快速統一理解文字、圖像與音訊等多模態內容。
 - [MTP 視覺化指南](https://gemma.ai/tutorials/visual-guides/mtp.md): 多詞元預測（Multi-Token Prediction）與推測性解碼（speculative decoding）如何讓 Gemma 4 更快 — 草稿模型、共享 KV 快取與分群式 LM 輸出頭。

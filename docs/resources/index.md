@@ -39,6 +39,11 @@ description: 探索 Gemma 生態系資源：互動展示、實用工具、社群
   <div class="card-title">Gemma Translator <span class="card-ext">↗</span></div>
   <p class="card-desc">由 Gemma 模型驅動的端到端語音與文字翻譯系統。</p>
 </a>
+<a class="card" href="https://github.com/google-gemma/gembassy" target="_blank" rel="noopener">
+  <span class="card-icon">{{ icon('lucide/boxes') }}</span>
+  <div class="card-title">Gembassy <span class="card-ext">↗</span></div>
+  <p class="card-desc">離線多代理智慧家庭議會，在本機執行五個彼此隔離的 Gemma 4 代理。</p>
+</a>
 <a class="card" href="https://github.com/google-gemma" target="_blank" rel="noopener">
   <span class="card-icon">{{ icon('simple/github') }}</span>
   <div class="card-title">google-gemma on GitHub <span class="card-ext">↗</span></div>

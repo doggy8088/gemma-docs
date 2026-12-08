@@ -89,6 +89,9 @@ Gemma 執行於廣泛的生態系工具。哪一個適合您，取決於您的�
 對於企業部署，Google Cloud 也提供
 [Gemini Enterprise Agent Platform](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/open-models/use-gemma)。
 
+若要在同一個應用程式中結合本機或自架的 Gemma 4 與 Gemini，請參閱
+[混合式模型路由](hybrid-routing.md)。
+
 請確認您選擇的框架支援您預期的模型格式——Keras 內建、Safetensors 或 GGUF。
 
 ## 2. 選擇 Gemma 變體
