@@ -63,7 +63,7 @@ Follow the Markdown links below to read canonical page content without cloning t
 - [RecurrentGemma 模型卡](https://gemma.ai/models/recurrentgemma/model-card.md): RecurrentGemma 是在 Google 開發的全新遞迴架構上打造的開放語言模型家族。
 - [使用 JAX 與 Flax 以 RecurrentGemma 執行推論](https://gemma.ai/models/recurrentgemma/inference.md): 使用 Google DeepMind 的 recurrentgemma 函式庫與 JAX，執行 RecurrentGemma 2B Instruct 的取樣與推論。
 - [RecurrentGemma — 使用 JAX 與 Flax 進行微調](https://gemma.ai/models/recurrentgemma/fine-tuning.md): 使用 JAX、Flax 與 MTNT 噪聲文字資料集，將 RecurrentGemma 2B Instruct 微調為英法翻譯模型。
-- [DataGemma](https://gemma.ai/models/datagemma.md): DataGemma 是一款研究工具，讓使用者能以淺白語言提問，並根據 Data Commons 儲存庫中公開的統計資料獲得答案。
+- [DataGemma](https://gemma.ai/models/datagemma.md): DataGemma 是 2024 年的研究發布，探索如何以 Data Commons 的統計資料為 Gemma 2 模型接地。託管端點與配套的 Colab 筆記本已停用。
 - [Gemma Scope](https://gemma.ai/models/gemma-scope.md): Gemma Scope 2 是為 Gemma 3 模型系列設計的全面、開放的可解釋性工具套件。
 - [Gemma 抽象命題分割（APS）](https://gemma.ai/models/gemma-aps.md): 抽象命題分割（APS）是一種將文字資訊拆解為原子命題要素的分析技術，可提升檢索與事實查核的精確度。
 - [Gemma 模型版本發布紀錄](https://gemma.ai/models/releases.md): Gemma 模型家族的日期化發布歷史，從 Gemma 1 到 Gemma 4 以及專用變體。
