@@ -34,49 +34,49 @@
 {% set llm_steps = [
   {
     "id": "full", "no": "01", "icon": "cpu",
-    "short": "Full fine-tuning", "title": "Full fine-tuning: Every weight moves",
+    "short": "完整微調", "title": "完整微調：每個權重都會移動",
     "file": "01-full-finetune.md", "anchor": "full-fine-tuning",
-    "lede": "Switch model size, batch, and GPU to watch memory scale when every weight trains in place."
+    "lede": "切換模型大小、批次與 GPU，觀察每個權重都就地訓練時，記憶體如何隨之增減。"
   },
   {
     "id": "lora", "no": "02", "icon": "sliders-horizontal",
-    "short": "LoRA", "title": "LoRA: Low-rank adapters on a frozen base",
+    "short": "LoRA", "title": "LoRA：凍結基礎模型上的低秩適配器",
     "file": "02-lora.md", "anchor": "lora-adaptation",
-    "lede": "Adjust rank r and embeddings to watch adapter size, memory, and loss on a frozen base."
+    "lede": "調整秩 r 與嵌入，觀察凍結基礎模型上的適配器大小、記憶體與損失。"
   },
   {
     "id": "qlora", "no": "03", "icon": "boxes",
-    "short": "QLoRA", "title": "QLoRA: 4-bit NF4 base + 16-bit adapters",
+    "short": "QLoRA", "title": "QLoRA：4 位元 NF4 基礎模型 + 16 位元適配器",
     "file": "03-qlora.md", "anchor": "qlora-4bit",
-    "lede": "Quantize the frozen base to 4-bit NF4 and compare GPU fit across Gemma 4 sizes."
+    "lede": "把凍結的基礎模型量化為 4 位元 NF4，比較各 Gemma 4 尺寸在 GPU 上的適配情況。"
   },
   {
     "id": "dpo", "no": "04", "icon": "split",
-    "short": "DPO", "title": "DPO: Direct Preference Optimization",
+    "short": "DPO", "title": "DPO：直接偏好最佳化",
     "file": "04-dpo.md", "anchor": "dpo-alignment",
-    "lede": "See how scoring preference pairs against a disabled-adapter reference doubles activations."
+    "lede": "看看如何以停用適配器的參考模型為偏好配對評分，使啟用值用量加倍。"
   },
   {
     "id": "grpo", "no": "05", "icon": "zap",
-    "short": "GRPO", "title": "GRPO: Group Relative Policy Optimization",
+    "short": "GRPO", "title": "GRPO：群組相對策略最佳化",
     "file": "05-grpo.md", "anchor": "grpo-rl",
-    "lede": "Change group size G to watch rollout sampling, reward scoring, and memory scale."
+    "lede": "改變群組大小 G，觀察 rollout 取樣、獎勵評分與記憶體如何隨之增減。"
   }
 ] %}
 
 {% block container %}
 <section class="llm-shell tuning-lab" id="tuning-lab" data-llm-shell data-llm-fog="tuning" data-step="overview"
   data-technique="lora" data-running="false"
-  aria-label="How tuning works with Gemma 4: interactive guide">
+  aria-label="微調如何運作（搭配 Gemma 4）：互動指南">
   <canvas class="llm-shell__canvas" data-llm-canvas aria-hidden="true"></canvas>
 
   {#- Stage rail. Tabs pattern: arrow keys move between techniques once a tab has focus. -#}
-  <nav class="llm-shell__rail" aria-label="Tuning techniques">
-    <div class="llm-shell__tabs" role="tablist" aria-label="Tuning techniques" id="lab-techniques">
+  <nav class="llm-shell__rail" aria-label="微調技術">
+    <div class="llm-shell__tabs" role="tablist" aria-label="微調技術" id="lab-techniques">
       <button type="button" class="llm-shell__tab is-active" role="tab" id="llm-tab-overview" aria-selected="true"
         aria-controls="llm-panel-overview" data-llm-step="overview" data-llm-file="00-overview.md"
-        data-llm-label="Overview">
-        <span class="llm-shell__tab-no">00</span><span class="llm-shell__tab-label">Overview</span>
+        data-llm-label="總覽">
+        <span class="llm-shell__tab-no">00</span><span class="llm-shell__tab-label">總覽</span>
       </button>
       {% for step in llm_steps %}
       <button type="button" class="llm-shell__tab" role="tab" id="llm-tab-{{ step.id }}" tabindex="-1"
@@ -92,15 +92,14 @@
   <div class="llm-shell__hero" id="llm-panel-overview" role="tabpanel" aria-labelledby="llm-tab-overview"
     data-llm-hero>
     <div class="llm-shell__hero-inner" data-llm-hero-text>
-      <p class="llm-shell__eyebrow">Learn &middot; Interactive guide</p>
-      <h1 class="llm-shell__title">How tuning works</h1>
-      <p class="llm-shell__tagline">Five techniques adapt Gemma 4 to your task: full fine-tuning, LoRA, QLoRA,
-        DPO, and GRPO. Watch which weights move, estimate the memory cost, and copy the code that runs it
-        for real.</p>
+      <p class="llm-shell__eyebrow">學習 &middot; 互動指南</p>
+      <h1 class="llm-shell__title">微調如何運作</h1>
+      <p class="llm-shell__tagline">五種技術讓 Gemma 4 適應你的任務：完整微調、LoRA、QLoRA、
+        DPO 與 GRPO。觀察哪些權重會移動、估算記憶體成本，並複製真正能執行的程式碼。</p>
       <div class="llm-overview-slot" id="lab-overview-widget"></div>
       <div class="llm-shell__actions">
         <button type="button" class="gemma-btn gemma-btn--primary" data-llm-step="full">
-          <span>Start the tour</span>
+          <span>開始導覽</span>
           <svg class="gemma-btn__icon gemma-btn__icon--slide" width="16" height="16" viewBox="0 0 16 16" fill="none"
             aria-hidden="true">
             <path d="M3.25 8H12.75M12.75 8L8.5 3.75M12.75 8L8.5 12.25" stroke="currentColor" stroke-width="1.6"
@@ -108,11 +107,11 @@
           </svg>
         </button>
         <button type="button" class="gemma-btn gemma-btn--glass" data-llm-terminal-open>
-          <span>Read the overview</span>
+          <span>閱讀總覽</span>
         </button>
       </div>
-      <p class="llm-shell__keys" aria-hidden="true"><kbd>&larr;</kbd><kbd>&rarr;</kbd> stages &middot; <kbd>T</kbd>
-        terminal &middot; <kbd>Esc</kbd> close</p>
+      <p class="llm-shell__keys" aria-hidden="true"><kbd>&larr;</kbd><kbd>&rarr;</kbd> 階段 &middot; <kbd>T</kbd>
+        終端機 &middot; <kbd>Esc</kbd> 關閉</p>
     </div>
   </div>
 
@@ -126,10 +125,10 @@
       <div class="llm-shell__card">
         <header class="llm-shell__panel-head">
           <div class="llm-shell__panel-meta">
-            <span class="llm-shell__stage-no">Stage {{ step.no }} <span aria-hidden="true">/</span> 05</span>
+            <span class="llm-shell__stage-no">階段 {{ step.no }} <span aria-hidden="true">/</span> 05</span>
             <a class="llm-shell__chapter-link" href="#{{ step.anchor }}" data-llm-terminal-open>
               <span class="llm-shell__icon" aria-hidden="true">{% include ".icons/lucide/book-open.svg" %}</span>
-              <span>Read the chapter</span>
+              <span>閱讀本章</span>
             </a>
           </div>
           <h2 class="llm-shell__panel-title">
@@ -144,36 +143,36 @@
             {% if loop.first %}
             <div class="lab-workbench" id="lab-workbench">
               <div class="lab-grid">
-                <form class="lab-panel lab-panel--controls" id="lab-controls" aria-label="Simulation settings"
+                <form class="lab-panel lab-panel--controls" id="lab-controls" aria-label="模擬設定"
                   onsubmit="return false">
-                  <h3 class="lab-panel__title">Settings</h3>
+                  <h3 class="lab-panel__title">設定</h3>
 
                   <label class="lab-field">
-                    <span class="lab-field__label">Model size</span>
+                    <span class="lab-field__label">模型大小</span>
                     <select class="lab-select" id="lab-size" name="size"></select>
                     <span class="lab-field__note" id="lab-size-note"></span>
                   </label>
 
                   <label class="lab-field" data-for="lora qlora dpo grpo">
-                    <span class="lab-field__label">LoRA rank<output class="lab-field__value"
+                    <span class="lab-field__label">LoRA 秩<output class="lab-field__value"
                         id="lab-rank-out" for="lab-rank">16</output></span>
                     <input class="lab-range" type="range" id="lab-rank" name="rank" min="4" max="128" step="4"
                       value="16">
                   </label>
 
                   <label class="lab-field" data-for="grpo">
-                    <span class="lab-field__label">Group size</span>
+                    <span class="lab-field__label">群組大小</span>
                     <select class="lab-select" id="lab-generations" name="generations">
-                      <option value="2">2 completions / prompt</option>
-                      <option value="4" selected>4 completions / prompt</option>
-                      <option value="8">8 completions / prompt</option>
+                      <option value="2">每個提示 2 個完成</option>
+                      <option value="4" selected>每個提示 4 個完成</option>
+                      <option value="8">每個提示 8 個完成</option>
                     </select>
                   </label>
 
                   <div class="lab-field" data-for="lora qlora">
                     <label class="lab-field--check">
                       <input class="lab-check" type="checkbox" id="lab-embed" name="embed">
-                      <span class="lab-field__label">Train full embeddings <span
+                      <span class="lab-field__label">訓練完整嵌入 <span
                           class="lab-field__note">(<code>modules_to_save</code>)</span></span>
                     </label>
                     <span class="lab-field__note" id="lab-embed-note" hidden></span>
@@ -181,13 +180,13 @@
 
                   <label class="lab-field lab-field--check" data-for="lora qlora dpo grpo" data-arch="moe" hidden>
                     <input class="lab-check" type="checkbox" id="lab-moe-experts" name="moeExperts" checked>
-                    <span class="lab-field__label">Adapt routed experts <span
-                        class="lab-field__note">(<code>target_parameters</code>; router stays frozen)</span></span>
+                    <span class="lab-field__label">適配路由專家 <span
+                        class="lab-field__note">(<code>target_parameters</code>；路由器維持凍結)</span></span>
                   </label>
 
                   <div class="lab-field-row">
                     <label class="lab-field">
-                      <span class="lab-field__label">Batch size</span>
+                      <span class="lab-field__label">批次大小</span>
                       <select class="lab-select" id="lab-batch" name="batch">
                         <option value="1">1</option>
                         <option value="2" selected>2</option>
@@ -198,28 +197,28 @@
                     </label>
 
                     <label class="lab-field">
-                      <span class="lab-field__label">Seq length</span>
+                      <span class="lab-field__label">序列長度</span>
                       <select class="lab-select" id="lab-seq" name="seq">
-                        <option value="512">512 tok</option>
-                        <option value="1024" selected>1024 tok</option>
-                        <option value="2048">2048 tok</option>
-                        <option value="4096">4096 tok</option>
-                        <option value="8192">8192 tok</option>
+                        <option value="512">512 詞元</option>
+                        <option value="1024" selected>1024 詞元</option>
+                        <option value="2048">2048 詞元</option>
+                        <option value="4096">4096 詞元</option>
+                        <option value="8192">8192 詞元</option>
                       </select>
                     </label>
                   </div>
 
                   <label class="lab-field lab-field--check">
                     <input class="lab-check" type="checkbox" id="lab-ckpt" name="ckpt" checked>
-                    <span class="lab-field__label">Gradient checkpointing</span>
+                    <span class="lab-field__label">梯度檢查點</span>
                   </label>
 
                   <label class="lab-field">
-                    <span class="lab-field__label">Optimizer</span>
+                    <span class="lab-field__label">最佳化器</span>
                     <select class="lab-select" id="lab-optim" name="optim">
-                      <option value="adamw_torch_8bit" selected>adamw_torch_8bit (2 B/param)</option>
-                      <option value="paged_adamw_8bit">paged_adamw_8bit (2 B/param*)</option>
-                      <option value="adamw_bnb_8bit">adamw_bnb_8bit (2 B/param*)</option>
+                      <option value="adamw_torch_8bit" selected>adamw_torch_8bit (每參數 2 B)</option>
+                      <option value="paged_adamw_8bit">paged_adamw_8bit (每參數 2 B*)</option>
+                      <option value="adamw_bnb_8bit">adamw_bnb_8bit (每參數 2 B*)</option>
                       <option value="adamw_torch_fused">adamw_torch_fused &middot; bf16 (4 B)</option>
                       <option value="adamw_torch_fused_fp32">adamw_torch_fused &middot; fp32 (8 B)</option>
                     </select>
@@ -239,31 +238,31 @@
                   </label>
 
                   <button class="lab-button lab-button--primary" type="button" id="lab-run">
-                    <span class="lab-button__idle">Run training simulation</span>
-                    <span class="lab-button__busy">Training&hellip;</span>
+                    <span class="lab-button__idle">執行訓練模擬</span>
+                    <span class="lab-button__busy">訓練中&hellip;</span>
                   </button>
                 </form>
 
                 <div class="lab-panel lab-panel--stage">
-                  <h3 class="lab-panel__title">What moves, what is frozen</h3>
+                  <h3 class="lab-panel__title">哪些會移動、哪些被凍結</h3>
                   <div class="lab-stage" id="lab-stage" role="img"
-                    aria-label="Diagram of the model showing frozen and trainable parts for the selected technique"
+                    aria-label="模型圖解，顯示所選技術下凍結與可訓練的部分"
                     aria-describedby="lab-stage-caption"></div>
                   <p class="lab-stage__caption" id="lab-stage-caption"></p>
                 </div>
 
                 <div class="lab-panel lab-panel--metrics" aria-live="polite">
-                  <h3 class="lab-panel__title">Cost at a glance <span class="lab-panel__tag">estimate</span></h3>
+                  <h3 class="lab-panel__title">成本一覽 <span class="lab-panel__tag">估算</span></h3>
                   <dl class="lab-metrics">
                     <div class="lab-metric">
-                      <dt>Trainable parameters</dt>
+                      <dt>可訓練參數</dt>
                       <dd><strong class="lab-metric__big" id="m-trainable">&ndash;</strong> <span
                           class="lab-metric__sub" id="m-trainable-sub"></span></dd>
                       <dd class="lab-meter" aria-hidden="true"><span class="lab-meter__base"
                           id="m-base-bar"></span><span class="lab-meter__fill" id="m-trainable-bar"></span></dd>
                     </div>
                     <div class="lab-metric">
-                      <dt>Training memory</dt>
+                      <dt>訓練記憶體</dt>
                       <dd><strong class="lab-metric__big" id="m-vram">&ndash;</strong> <span class="lab-badge"
                           id="m-fit"></span></dd>
                       <dd class="lab-vram" id="m-vram-bar" aria-hidden="true">
@@ -277,18 +276,18 @@
                     </div>
                     <div class="lab-metric lab-metric--row">
                       <div>
-                        <dt>Step speed</dt>
+                        <dt>每步速度</dt>
                         <dd><strong class="lab-metric__big" id="m-speed">&ndash;</strong><span
-                            class="lab-metric__sub" id="m-speed-sub">vs. full (ckpt on)</span></dd>
+                            class="lab-metric__sub" id="m-speed-sub">相對完整微調（檢查點開啟）</span></dd>
                       </div>
                       <div>
-                        <dt>What you ship</dt>
+                        <dt>交付產物</dt>
                         <dd><strong class="lab-metric__big" id="m-artifact">&ndash;</strong><span
                             class="lab-metric__sub" id="m-artifact-sub"></span></dd>
                       </div>
                     </div>
                   </dl>
-                  <div class="lab-loss" id="lab-loss" role="img" aria-label="Simulated training curve"></div>
+                  <div class="lab-loss" id="lab-loss" role="img" aria-label="模擬訓練曲線"></div>
                 </div>
               </div>
             </div>
@@ -300,17 +299,17 @@
           <button type="button" class="llm-shell__nav-btn" data-llm-step="{{ prev.id }}">&larr; {{ prev.no }} {{
             prev.short }}</button>
           {% else %}
-          <button type="button" class="llm-shell__nav-btn" data-llm-step="overview">&larr; 00 Overview</button>
+          <button type="button" class="llm-shell__nav-btn" data-llm-step="overview">&larr; 00 總覽</button>
           {% endif %}
           <button type="button" class="llm-shell__nav-btn llm-shell__nav-btn--read" data-llm-terminal-open>
-            <span aria-hidden="true">&gt;_</span> Read the details
+            <span aria-hidden="true">&gt;_</span> 閱讀詳細內容
           </button>
           {% if next %}
           <button type="button" class="llm-shell__nav-btn llm-shell__nav-btn--next" data-llm-step="{{ next.id }}">{{
             next.no }} {{ next.short }} &rarr;</button>
           {% else %}
-          <a class="llm-shell__nav-btn llm-shell__nav-btn--next" href="{{ 'tuning/qlora/' | url }}">Run the QLoRA
-            guide &rarr;</a>
+          <a class="llm-shell__nav-btn llm-shell__nav-btn--next" href="{{ 'tuning/qlora/' | url }}">執行 QLoRA
+            指南 &rarr;</a>
           {% endif %}
         </footer>
       </div>
@@ -319,7 +318,7 @@
   </div>
 
   {#- Reading terminal. The body is the rendered page: a lead paragraph, then one .llm-doc per stage. -#}
-  <aside class="llm-terminal" data-llm-terminal aria-label="Reading terminal">
+  <aside class="llm-terminal" data-llm-terminal aria-label="閱讀終端機">
     <div class="llm-terminal__handle" data-llm-terminal-handle aria-hidden="true"></div>
     <div class="llm-terminal__bar" data-llm-terminal-bar>
       <span class="llm-terminal__dots" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -327,13 +326,13 @@
       <span class="llm-terminal__cmd" aria-hidden="true">$ cat <span data-llm-terminal-file>00-overview.md</span></span>
       <span class="llm-terminal__hint" data-llm-terminal-hint></span>
       <button type="button" class="llm-terminal__btn" data-llm-terminal-max aria-pressed="false"
-        title="Maximize terminal" aria-label="Maximize terminal">
+        title="最大化終端機" aria-label="最大化終端機">
         <span class="llm-shell__icon llm-terminal__icon-expand" aria-hidden="true">{% include ".icons/lucide/expand.svg" %}</span>
         <span class="llm-shell__icon llm-terminal__icon-shrink" aria-hidden="true">{% include ".icons/lucide/shrink.svg" %}</span>
       </button>
       <button type="button" class="llm-terminal__btn llm-terminal__toggle" data-llm-terminal-toggle
         aria-expanded="false" aria-controls="llm-terminal-body">
-        <span data-llm-terminal-toggle-label>Expand</span>
+        <span data-llm-terminal-toggle-label>展開</span>
         <span class="llm-terminal__chevron" aria-hidden="true"></span>
       </button>
     </div>

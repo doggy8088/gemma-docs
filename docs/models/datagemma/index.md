@@ -1,43 +1,37 @@
 ---
 title: DataGemma
-description: DataGemma was a 2024 research release exploring how to ground Gemma 2 models in statistical data from Data Commons. The hosted endpoint and companion Colab notebooks have been retired.
+description: DataGemma 是 2024 年的研究發布，探索如何以 Data Commons 的統計資料為 Gemma 2 模型接地。託管端點與配套的 Colab 筆記本已停用。
 models: [datagemma]
 source_url: "https://ai.google.dev/gemma/docs/datagemma.md.txt"
 ---
 # DataGemma
 
-!!! note "Completed 2024 research release"
-    DataGemma was a 2024 research release. The hosted DataGemma endpoint and companion Colab notebooks have been retired. Developers looking to ground Gemini and other AI models in Data Commons today can use the [Data Commons MCP Server](https://docs.datacommons.org/mcp/).
+!!! note "2024 年研究發布，已完成"
+    DataGemma 是 2024 年的研究發布。託管的 DataGemma 端點與配套的 Colab 筆記本已停用。開發者若想在今天以 Data Commons 為 Gemini 與其他 AI 模型接地，可使用 [Data Commons MCP Server](https://docs.datacommons.org/mcp/)。
 
-DataGemma was a research tool that explored answering plain-language questions using
-publicly available statistical data in the [Data Commons](https://datacommons.org/)
-repository. The project used fine-tuned versions of [Gemma 2](../gemma-2/index.md),
-the [Gemini API](https://ai.google.dev/gemini-api) with Gemini 1.5 Pro, and a set of
-libraries built to query Data Commons.
+DataGemma 曾是一款研究工具，探索如何運用 [Data Commons](https://datacommons.org/) 儲存庫中公開的統計資料，回答以淺白語言提出的問題。此專案使用經過微調的 [Gemma 2](../gemma-2/index.md) 版本、搭載 Gemini 1.5 Pro 的 [Gemini API](https://ai.google.dev/gemini-api)，以及一組為查詢 Data Commons 而打造的函式庫。
 
-DataGemma explored two techniques for grounding responses in Data Commons statistical
-data:
+DataGemma 探索了兩種以 Data Commons 統計資料為回應接地的技術：
 
-- **Retrieval-Interleaved Generation (RIG)**: A variant of Gemma 2 fine-tuned to recognize when to replace a generated number with statistical information from Data Commons. Model weights remain available for reference on [Kaggle](https://www.kaggle.com/models/google/datagemma-rig){ data-model="datagemma" } and [Hugging Face](https://huggingface.co/google/datagemma-rig-27b-it){ data-model="datagemma" }.
-- **Retrieval-Augmented Generation (RAG)**: A variant of Gemma 2 fine-tuned to retrieve relevant statistical queries from Data Commons and build an extended prompt for Gemini 1.5 Pro. Model weights remain available for reference on [Kaggle](https://www.kaggle.com/models/google/datagemma-rag){ data-model="datagemma" } and [Hugging Face](https://huggingface.co/google/datagemma-rag-27b-it){ data-model="datagemma" }.
+- **檢索交錯生成**（Retrieval-Interleaved Generation, RIG）：Gemma 2 的變體，經過微調，能識別何時應以 Data Commons 的統計資訊取代生成的數字。模型權重仍可在 [Kaggle](https://www.kaggle.com/models/google/datagemma-rig){ data-model="datagemma" } 與 [Hugging Face](https://huggingface.co/google/datagemma-rig-27b-it){ data-model="datagemma" } 上取得，供參考。
+- **檢索增強生成**（Retrieval-Augmented Generation, RAG）：Gemma 2 的變體，經過微調，能從 Data Commons 檢索相關的統計查詢，並為 Gemini 1.5 Pro 建立擴展提示。模型權重仍可在 [Kaggle](https://www.kaggle.com/models/google/datagemma-rag){ data-model="datagemma" } 與 [Hugging Face](https://huggingface.co/google/datagemma-rag-27b-it){ data-model="datagemma" } 上取得，供參考。
 
-For research and technical details, see the
-[DataGemma technical paper](https://datacommons.org/link/DataGemmaPaper){ data-model="datagemma" }.
+如需研究與技術細節，請見 [DataGemma 技術論文](https://datacommons.org/link/DataGemmaPaper){ data-model="datagemma" }。
 
-## Learn more
+## 深入了解
 
 ### [Data Commons MCP Server](https://docs.datacommons.org/mcp/)
 
-Ground Gemini, Gemma, and other AI models in Data Commons today using the Data Commons MCP Server.
+運用 Data Commons MCP Server，在今天以 Data Commons 為 Gemini、Gemma 與其他 AI 模型接地。
 
-### [DataGemma on Hugging Face](https://huggingface.co/collections/google/datagemma-release){ data-model="datagemma" }
+### [Hugging Face 上的 DataGemma](https://huggingface.co/collections/google/datagemma-release){ data-model="datagemma" }
 
-View the archived DataGemma RIG and RAG model cards and weights on Hugging Face.
+在 Hugging Face 上查看已封存的 DataGemma RIG 與 RAG 模型卡與權重。
 
-### [DataGemma RIG on Kaggle](https://www.kaggle.com/models/google/datagemma-rig){ data-model="datagemma" }
+### [Kaggle 上的 DataGemma RIG](https://www.kaggle.com/models/google/datagemma-rig){ data-model="datagemma" }
 
-View the archived DataGemma RIG model card and weights on Kaggle.
+在 Kaggle 上查看已封存的 DataGemma RIG 模型卡與權重。
 
-### [DataGemma RAG on Kaggle](https://www.kaggle.com/models/google/datagemma-rag){ data-model="datagemma" }
+### [Kaggle 上的 DataGemma RAG](https://www.kaggle.com/models/google/datagemma-rag){ data-model="datagemma" }
 
-View the archived DataGemma RAG model card and weights on Kaggle.
+在 Kaggle 上查看已封存的 DataGemma RAG 模型卡與權重。

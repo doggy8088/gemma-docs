@@ -1,43 +1,43 @@
 ---
-title: Predict cellular perturbations with CellGemma
-description: Run single-cell drug and CRISPR knockdown predictions with CellGemma and ExpressionDecoder using Hugging Face Transformers.
+title: 以 CellGemma 預測細胞擾動
+description: 使用 CellGemma 與 ExpressionDecoder，透過 Hugging Face Transformers 執行單細胞藥物與 CRISPR 基因敲降預測。
 models: [cellgemma]
 frameworks: [transformers, pytorch]
 colab: https://colab.research.google.com/github/google-gemma/docs/blob/main/docs/notebooks/cellgemma-inference.ipynb
 ---
 
-# Predict cellular perturbations with CellGemma
+# 以 CellGemma 預測細胞擾動
 
-CellGemma is an open biological foundation model built on Gemma 4 E4B. Unlike conversational Gemma models, it does not chat or answer open-ended questions. Instead, it takes a cell's baseline gene expression and a perturbation—such as a small-molecule drug or a genetic knockdown—and predicts how the cell's transcriptome shifts in response.
+CellGemma 是一個以 Gemma 4 E4B 為基礎的開放生物學基礎模型。與對話型 Gemma 模型不同，它不會聊天，也不會回答開放式問題。它的作用是接收一個細胞的基準基因表現與一項擾動（例如小分子藥物或基因敲降），預測細胞的轉錄體如何隨之改變。
 
-To make gene-level modeling work cleanly inside a language model, CellGemma extends the Gemma 4 tokenizer with 20K human protein-coding gene symbols so that each gene is a single token.
+為了讓基因層級的建模能在語言模型中順利運作，CellGemma 將 Gemma 4 的分詞器擴充了 20,000 個人類蛋白質編碼基因符號，讓每個基因都對應單一詞元。
 
-!!! tip "Try CellGemma in your browser"
-    Want to explore CellGemma before writing any code? Try drug and genetic knockdown predictions interactively in the [CellGemma Hugging Face Space](https://huggingface.co/spaces/google/cellgemma).
+!!! tip "在瀏覽器中試用 CellGemma"
+    想在撰寫任何程式碼之前先探索 CellGemma 嗎？可以在 [CellGemma Hugging Face Space](https://huggingface.co/spaces/google/cellgemma) 互動式地試用藥物與基因敲降預測。
 
-## How the two-stage pipeline works
+## 兩階段管線如何運作
 
-When cells are perturbed, a large part of their transcriptional response is shared across many treatments in a dataset. Rather than predicting the entire post-perturbation expression profile from scratch, CellGemma predicts only the **residual**—the perturbation-specific shift beyond a dataset-wide mean-shift baseline.
+細胞受到擾動時，轉錄反應中有很大一部分是資料集中多種處理方式共通的。CellGemma 不從頭預測整個擾動後的表現輪廓，而是只預測**殘差**——也就是超出資料集整體平均偏移基線的擾動特異性變化。
 
-Inference runs in two stages:
+推論分兩個階段進行：
 
-1. **Stage 1 (`CellGemma`):** A single Gemma 4 E4B checkpoint takes the control cell's baseline expression (`Source:`) alongside the dataset mean-shift baseline (`Mean Global prediction:`), both formatted as ranked lists of their top 1,000 expressed genes. It outputs a ranked list of residual differentially expressed genes (`+GENE` for upregulated, `-GENE` for downregulated), ordered by magnitude.
-2. **Stage 2 (`ExpressionDecoder`):** A lightweight, dataset-specific MLP decoder (`decoders/<dataset>/`) converts those ranked `+GENE` / `-GENE` tokens and the baseline expression back into continuous post-perturbation gene expression and log-fold change (LFC) vectors.
+1. **第 1 階段**（`CellGemma`）：單一 Gemma 4 E4B 檢查點會接收控制組細胞的基準表現（`Source:`）以及資料集平均偏移基線（`Mean Global prediction:`），兩者皆以表現量最高的前 1,000 個基因的排序清單表示。它會輸出殘差差異表現基因的排序清單（`+GENE` 表示上調，`-GENE` 表示下調），依變化幅度排序。
+2. **第 2 階段**（`ExpressionDecoder`）：一個輕量、資料集專屬的 MLP 解碼器（`decoders/<dataset>/`）會將這些排序後的 `+GENE` / `-GENE` 詞元與基準表現轉換回連續的擾動後基因表現與對數倍數變化（LFC）向量。
 
 <!-- notebook:skip-start -->
 <figure class="figure" markdown>
 <!-- notebook:skip-end -->
 ![CellGemma two-stage residual perturbation pipeline](../../assets/cellgemma/cellgemma_architecture.svg)
 <!-- notebook:skip-start -->
-<figcaption>CellGemma's two-stage residual pipeline: a fine-tuned Gemma 4 E4B checkpoint predicts ranked residual gene tokens, while a dataset-specific ExpressionDecoder combines them with the bypassed mean-shift baseline to reconstruct continuous expression and log-fold changes.</figcaption>
+<figcaption>CellGemma 的兩階段殘差管線：經過微調的 Gemma 4 E4B 檢查點預測排序後的殘差基因詞元，而資料集專屬的 ExpressionDecoder 會將其與繞過的平均偏移基線結合，重建連續表現量與對數倍數變化。</figcaption>
 </figure>
 <!-- notebook:skip-end -->
 
-Match the decoder to your assay and cell context. The [Hugging Face repository](https://huggingface.co/google/cellgemma-e4b) ships pretrained decoders across small-molecule screens (such as `tahoe`), CRISPR knockdowns (such as `k562`), cytokines, and clinical cohorts.
+請依檢測方法與細胞情境選擇相符的解碼器。[Hugging Face 儲存庫](https://huggingface.co/google/cellgemma-e4b)提供涵蓋小分子篩選（例如 `tahoe`）、CRISPR 基因敲降（例如 `k562`）、細胞激素與臨床族群的預訓練解碼器。
 
-## 1. Load CellGemma and ExpressionDecoders
+## 1. 載入 CellGemma 與 ExpressionDecoder
 
-Load the tokenizer and weights for [`google/cellgemma-e4b`](https://huggingface.co/google/cellgemma-e4b) in `bfloat16` using Hugging Face Transformers:
+使用 Hugging Face Transformers，以 `bfloat16` 載入 [`google/cellgemma-e4b`](https://huggingface.co/google/cellgemma-e4b) 的分詞器與權重：
 
 ```python { .notebook-cell }
 import json
@@ -60,16 +60,16 @@ model = AutoModelForCausalLM.from_pretrained(
 print(f"Loaded {MODEL_ID} on {model.device}.")
 ```
 
-!!! tip "Running on a smaller GPU"
-    Running CellGemma in full `bfloat16` takes roughly 18 GB of VRAM. If you are on a smaller GPU (such as a 16 GB T4), you can install `bitsandbytes` and load the weights in 4-bit precision with `BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.bfloat16)`. Note that 4-bit quantization is intended for lightweight demos—its accuracy has not been formally benchmarked.
+!!! tip "在較小的 GPU 上執行"
+    以完整 `bfloat16` 執行 CellGemma 約需 18 GB 視訊記憶體。若使用較小的 GPU（例如 16 GB 的 T4），可以安裝 `bitsandbytes`，並以 4 位元精度載入權重，搭配 `BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.bfloat16)`。請注意，4 位元量化僅適用於輕量示範——其準確度尚未經過正式基準測試。
 
-Next, define the `ExpressionDecoder` architecture and load the bundled helper files from the Hub repository:
+接著，定義 `ExpressionDecoder` 架構，並從 Hub 儲存庫載入隨附的輔助檔案：
 
-- `controls_sample.json` — sample unperturbed control cells for each supported dataset.
-- `kg_sentences.json` — knowledge-graph functional descriptions for target genes (used to describe CRISPR knockdowns and cytokines).
-- `decoders/<dataset>/` — the pretrained MLP weights and dataset-wide `mean_delta_global.json` shifts.
+- `controls_sample.json` — 各支援資料集的未擾動控制組細胞樣本。
+- `kg_sentences.json` — 目標基因的知識圖譜功能描述（用於描述 CRISPR 基因敲降與細胞激素）。
+- `decoders/<dataset>/` — 預訓練的 MLP 權重與資料集整體的 `mean_delta_global.json` 偏移量。
 
-Notice how `ExpressionDecoder.forward()` applies an exponential soft-clamp to negative deltas scaled by the control expression—this guarantees that predicted expression (`baseline + delta`) can never drop below zero.
+請注意 `ExpressionDecoder.forward()` 如何對依控制組表現量縮放的負向 delta 套用指數軟箝制——這保證預測表現量（`baseline + delta`）永遠不會低於零。
 
 ```python { .notebook-cell }
 def load_hf_json(filename: str, repo_id: str = MODEL_ID):
@@ -132,18 +132,18 @@ k562_decoder, k562_mean_deltas = load_decoder("k562")
 print("Loaded `tahoe` (drug) and `k562` (genetic) ExpressionDecoders.")
 ```
 
-## 2. Format perturbation prompts
+## 2. 設定擾動提示格式
 
-CellGemma was trained on a strict prompt structure. Keep the sections in order and leave the instruction preamble unchanged—rewording it, adding a system prompt, or inserting a `<|think|>` token can degrade predictions.
+CellGemma 是以嚴格的提示結構訓練而成。請依序保留各個區段，並保持指示前言不變——改寫前言、加入系統提示，或插入 `<|think|>` 詞元都可能降低預測品質。
 
-| Section | What it contains |
+| 區段 | 內容 |
 | :--- | :--- |
-| **Instruction** | Fixed preamble describing the residual perturbation prediction task. |
-| **Perturbation metadata** | For drugs: `Drug name:`, `Drug SMILES:`, and `Concentration:` (with explicit units). For genetic knockdowns: `Gene knockdown:` followed by the target gene's knowledge-graph sentence from `kg_sentences.json`. |
-| **`Source:`** | Top 1,000 positively expressed genes in the control cell, ordered from highest to lowest expression. |
-| **`Mean Global prediction:`** | Top 1,000 genes of `max(0, control_expr + mean_delta_global)`, giving CellGemma the baseline to predict residuals against. |
+| **指示** | 描述殘差擾動預測任務的固定前言。 |
+| **擾動中繼資料** | 藥物：`Drug name:`、`Drug SMILES:` 與 `Concentration:`（須標明單位）。基因敲降：`Gene knockdown:`，後接目標基因取自 `kg_sentences.json` 的知識圖譜語句。 |
+| **`Source:`** | 控制組細胞中表現量為正的前 1,000 個基因，依表現量由高至低排序。 |
+| **`Mean Global prediction:`** | `max(0, control_expr + mean_delta_global)` 的前 1,000 個基因，提供 CellGemma 據以預測殘差的基準線。 |
 
-Define helper functions to load a control cell, rank its top genes, and assemble prompts for both small molecules and genetic knockdowns:
+定義輔助函式，載入控制組細胞、排序其表現量最高的基因，並為小分子與基因敲降組裝提示：
 
 ```python { .notebook-cell }
 PROMPT_INSTRUCTION = (
@@ -210,7 +210,7 @@ def knockdown_perturbation_text(target_gene: str) -> str:
     return f"Gene knockdown: {kg_sentences[target_gene].strip()}"
 ```
 
-Let's select a single control cell from the `tahoe` dataset and build a drug perturbation prompt for **Panobinostat** at `0.5 uM`:
+讓我們從 `tahoe` 資料集選取一個控制組細胞，並為 **Panobinostat**（濃度 `0.5 uM`）建立藥物擾動提示：
 
 ```python { .notebook-cell }
 tahoe_genes, tahoe_ctrl_expr, tahoe_baseline = load_control_cell(
@@ -231,12 +231,12 @@ DRUG_PROMPT = build_prompt(
 print(DRUG_PROMPT[:500] + "...")
 ```
 
-## 3. Predict a drug perturbation
+## 3. 預測藥物擾動
 
-Now we run Stage 1. Wrap the prompt in Gemma 4's turn tokens (`<bos><|turn>user\n...<turn|>\n<|turn>model\n`) and tokenize with `add_special_tokens=False` so `<bos>` is not added twice. CellGemma is sampled with `temperature=0.7`, so individual gene lists will vary slightly across runs.
+現在執行第 1 階段。將提示包入 Gemma 4 的輪次詞元（`<bos><|turn>user\n...<turn|>\n<|turn>model\n`），並以 `add_special_tokens=False` 進行分詞，避免 `<bos>` 被重複加入。CellGemma 以 `temperature=0.7` 進行取樣，因此每次執行產生的基因清單會略有差異。
 
-!!! note "Quickstart token limit"
-    `MAX_NEW_TOKENS` is set to `50` below so this walkthrough completes quickly. For full predictions matching the model card benchmarks, increase `MAX_NEW_TOKENS` to `8192` so CellGemma can finish its complete ranked gene list.
+!!! note "快速入門的詞元上限"
+    下方將 `MAX_NEW_TOKENS` 設為 `50`，讓本教學能快速完成。若要取得與模型卡基準測試相符的完整預測，請將 `MAX_NEW_TOKENS` 提高至 `8192`，讓 CellGemma 能完成整個排序基因清單。
 
 ```python { .notebook-cell }
 MAX_NEW_TOKENS = 50
@@ -272,13 +272,13 @@ drug_response = generate_cellgemma_response(DRUG_PROMPT)
 print(drug_response)
 ```
 
-## 4. Reconstruct continuous gene expression
+## 4. 重建連續基因表現
 
-Stage 2 turns those discrete `+GENE` and `-GENE` tokens back into continuous expression numbers.
+第 2 階段會將這些離散的 `+GENE` 與 `-GENE` 詞元轉換回連續的表現數值。
 
-First, we split the generated tokens into upregulated (`+`) and downregulated (`-`) lists, discarding any token not present in the dataset's gene vocabulary while **preserving rank order**—genes predicted earlier correspond to larger residual shifts. Then we pass each gene's direction, rank, list lengths, task indicator, and baseline expression into `tahoe_decoder` to obtain per-gene residual deltas (`residual_vec`).
+首先，我們將生成的詞元拆分為上調（`+`）與下調（`-`）清單，捨棄不在該資料集基因詞彙表中的任何詞元，同時**保留排序順序**——預測順序較早的基因對應較大的殘差變化。接著，將每個基因的方向、排序、清單長度、任務指示器與基準表現傳入 `tahoe_decoder`，取得每個基因的殘差 delta（`residual_vec`）。
 
-Adding `residual_vec` to `baseline` gives the predicted post-perturbation expression, and subtracting `ctrl_expr` yields the predicted log-fold change (LFC):
+將 `residual_vec` 加上 `baseline`，即可得到預測的擾動後表現量；再減去 `ctrl_expr`，即可得到預測的對數倍數變化（LFC）：
 
 ```python { .notebook-cell }
 # Task one-hot encoding for the `mean_global` residual task
@@ -345,12 +345,12 @@ print(f"Predicted expression shape: {pred_drug_expr.shape}")
 print(f"Predicted LFC vector shape: {drug_lfc_vec.shape}")
 ```
 
-## 5. Predict a genetic knockdown
+## 5. 預測基因敲降
 
-The same CellGemma checkpoint handles CRISPR perturbations without changing weights. Only two pieces swap out:
+同一個 CellGemma 檢查點不需更換權重，即可處理 CRISPR 擾動。只有兩個部分需要更換：
 
-1. Describe the target gene (`MYC`) using its knowledge-graph sentence from `kg_sentences.json` via `knockdown_perturbation_text("MYC")`, rather than passing a bare gene symbol.
-2. Pair the `k562` control cell with the matched `k562` `ExpressionDecoder`.
+1. 透過 `knockdown_perturbation_text("MYC")`，以目標基因（`MYC`）取自 `kg_sentences.json` 的知識圖譜語句來描述，而非直接傳入裸基因符號。
+2. 將 `k562` 控制組細胞與相符的 `k562` `ExpressionDecoder` 配對。
 
 ```python { .notebook-cell }
 k562_genes, k562_ctrl_expr, k562_baseline = load_control_cell(
@@ -380,23 +380,23 @@ print(f"Predicted expression shape: {pred_ko_expr.shape}")
 print(f"Predicted LFC vector shape: {ko_lfc_vec.shape}")
 ```
 
-## What's next
+## 接下來
 
 <div class="card-grid">
 <a class="card" href="demo.md">
   <span class="card-icon">{{ icon('lucide/play') }}</span>
-  <div class="card-title">Try the interactive demo</div>
-  <p class="card-desc">Explore drug and CRISPR perturbation predictions interactively in your browser.</p>
+  <div class="card-title">體驗互動式示範</div>
+  <p class="card-desc">在瀏覽器中互動式地探索藥物與 CRISPR 擾動預測。</p>
 </a>
 <a class="card" href="https://huggingface.co/google/cellgemma-e4b" target="_blank" rel="noopener">
   <span class="card-icon">{{ icon('simple/huggingface') }}</span>
-  <div class="card-title">CellGemma on Hugging Face <span class="card-ext">↗</span></div>
-  <p class="card-desc">Download the E4B weights, pretrained dataset decoders, and helper files.</p>
+  <div class="card-title">Hugging Face 上的 CellGemma <span class="card-ext">↗</span></div>
+  <p class="card-desc">下載 E4B 權重、預訓練資料集解碼器與輔助檔案。</p>
 </a>
 <a class="card" href="model-card.md">
   <span class="card-icon">{{ icon('lucide/book-open') }}</span>
-  <div class="card-title">CellGemma model card</div>
-  <p class="card-desc">Full architecture details, 32 benchmark splits, preprocessing rules, and limitations.</p>
+  <div class="card-title">CellGemma 模型卡</div>
+  <p class="card-desc">完整的架構細節、32 個基準測試分割、預處理規則與限制。</p>
 </a>
 </div>
 
