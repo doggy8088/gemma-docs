@@ -8,6 +8,14 @@ source_url: "https://ai.google.dev/gemma/docs/releases.md.txt"
 
 本頁記錄 Gemma 模型家族的發布紀錄。
 
+## 2026 年 12 月 17 日
+
+- 發布 [EmbeddingGemma for Biomedicine](https://developers.google.com/health-ai-developer-foundations/embeddinggemma-biomed)，提供 440M（文字與圖像）與 270M（僅文字）兩種啟用參數規模（740M 統一檢查點）。
+
+## 2026 年 12 月 3 日
+
+- 發布 E4B 與 26B A4B（MoE）參數規模的 [MedGemma 2](https://developers.google.com/health-ai-developer-foundations/medgemma)。
+
 ## 2026 年 12 月 1 日
 
 - 發布 E4B 參數規模的 [CellGemma](cellgemma/model-card.md)。
